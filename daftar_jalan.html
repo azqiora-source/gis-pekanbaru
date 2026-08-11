@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Ruas Jalan Resmi - Kota Pekanbaru</title>
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { height: 100%; width: 100%; font-family: 'Arial', sans-serif; background-color: #f4f6f9; color: #333; }
+        header { background-color: #2c3e50; color: white; height: 65px; display: flex; align-items: center; padding: 0 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .navbar { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .navbar-brand { display: flex; align-items: center; text-decoration: none; color: white; text-transform: uppercase; font-weight: bold; font-size: 14px; }
+        .navbar-brand img { height: 40px; margin-right: 12px; }
+        .navbar-nav { display: flex; list-style: none; gap: 20px; margin: 0; padding: 0; }
+        .nav-link { color: #ecf0f1; text-decoration: none; font-size: 14px; padding: 8px 12px; border-radius: 4px; }
+        .nav-link.active { background-color: #16a085; color: white; font-weight: 600; }
+        
+        .content-container { height: calc(100vh - 65px); overflow-y: auto; padding: 30px; }
+        .document-paper { max-width: 1200px; margin: 0 auto; background: white; padding: 40px; border-radius: 4px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #d1d5db; }
+        .kop-info { font-size: 14px; font-weight: bold; text-transform: uppercase; margin-bottom: 30px; line-height: 1.6; font-family: 'Courier New', monospace; }
+        .kop-info table { border-collapse: collapse; border: none; }
+        .kop-info td { border: none; padding: 2px 5px; }
+        .kop-label { width: 100px; }
+        .kop-dots { width: 15px; text-align: center; }
+
+        .table-responsive { 
+            width: 100%; 
+            overflow-x: auto; 
+            
+            /* KUNCI AKTIVASI: Batasi tinggi ruang tabel agar judul bisa mengunci di atas */
+            max-height: calc(100vh - 270px); 
+            overflow-y: auto; 
+            border: 1px solid #cbd5e1; /* Garis tepi pelindung tabel */
+        }
+        .table-report { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px; }
+        .table-report th, .table-report td { border: 1px solid #000000; padding: 8px 10px; }
+                /* ========================================================
+           KODE STICKY HEADER (JUDUL TABEL MENEMPEL SAAT DI-SCROLL)
+           ======================================================== */
+        .table-report th { 
+            background-color: #2c3e50; /* Mengubah warna header jadi gelap elegan agar tulisan putih terbaca */
+            color: #ffffff; 
+            font-weight: bold; 
+            text-align: center; 
+            vertical-align: middle; 
+            text-transform: uppercase;
+            
+            /* KUNCI UTAMA STICKY HEADER */
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: inset 0 -2px 0 #000000; /* Garis batas bawah tajam */
+        }
+
+        .table-report tr:hover { background-color: #f8fafc; }
+        
+        .btn-detail { display: inline-block; background-color: #2c3e50; color: white; text-decoration: none; padding: 4px 10px; font-size: 11px; font-weight: bold; border-radius: 3px; border: 1px solid #1a252f; }
+        .btn-detail:hover { background-color: #1a252f; }
+        .text-center { text-align: center; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="navbar">
+            <a class="navbar-brand" href="beranda.html">
+                <img src="logo-pku.png" alt="Logo">
+                <div class="brand-text">WebGIS Jalan<span>Kota Pekanbaru</span></div>
+            </a>
+            <ul class="navbar-nav">
+                <li><a class="nav-link" href="beranda.html">Home</a></li>
+                <li><a class="nav-link" href="peta.html">Peta</a></li>
+                <li><a class="nav-link active" href="daftar_jalan.html">Jalan</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <div class="content-container">
+        <div class="document-paper">
+            <div class="kop-info">
+                <table>
+                    <tr><td class="kop-label">PROVINSI</td><td class="kop-dots">:</td><td>Riau</td></tr>
+                    <tr><td class="kop-label">DAERAH</td><td class="kop-dots">:</td><td>Kota Pekanbaru</td></tr>
+                    <tr><td class="kop-label">NO</td><td class="kop-dots">:</td><td>-</td></tr>
+                    <tr><td class="kop-label">SK TAHUN</td><td class="kop-dots">:</td><td>2024</td></tr>
+                </table>
+            </div>
+            <!-- KODE KOTAK PENCARIAN LIVE SEARCH -->
+            <div style="margin-bottom: 25px; display: flex; gap: 10px; align-items: center; background: #f8fafc; padding: 12px 15px; border-radius: 4px; border: 1px solid #e2e8f0;">
+                <label style="font-weight: bold; font-size: 13px; color: #334155; white-space: nowrap;">🔍 Cari Jalan / No Ruas :</label>
+                <input type="text" id="input-cari-jalan" placeholder="Ketik nama jalan atau nomor ruas di sini untuk menyaring..." 
+                       style="flex: 1; padding: 8px 12px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);"
+                       onkeyup="fungsiFilterCariJalanRealtime()">
+            </div>
+
+            <div class="table-responsive">
+                <table class="table-report">
+                    <thead>
+                        <tr>
+                            <th width="5%" class="text-center">NO</th>
+                            <th width="15%">NO RUAS</th>
+                            <th width="35%">NAMA RUAS JALAN</th>
+                            <th width="25%">KECAMATAN YANG DILALUI</th>
+                            <th width="10%" class="text-center">PANJANG RUAS<br>(Km)</th>
+                            <th width="10%" class="text-center">LEBAR RUAS<br>(M)</th>
+                            <th width="10%" class="text-center">KET</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabel-laporan-geojson">
+                        <tr><td colspan="7" class="text-center" style="padding:30px; font-style:italic;">Memproses berkas spasial jalan...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // MEMANGGIL FILE DATA SPASIAL JALAN.JSON (PERSIS SEPERTI CARA POP-UP MAP)
+        fetch('garis/jalan_2025.json')
+            .then(response => response.json())
+            .then(geojsonData => {
+                var tbody = document.getElementById('tabel-laporan-geojson');
+                tbody.innerHTML = ''; 
+
+                // Mengambil daftar objek fitur (features) dari data spasial
+                var features = geojsonData.features;
+                var counter = 1;
+
+                features.forEach(feature => {
+                    var props = feature.properties;
+
+                    // Menggunakan logika pencarian pintar atribut multi-format seperti di peta
+                    var noRuas    = props.Kd_Inf || props.KD_INF || props.kd_inf || props.No_Ruas || props.id || '-';
+                    var namaRuas  = props.NAMA_JALAN || props.Nama_Jalan || props.Nm_Ruas || props.Nama_Ruas || props.nm_ruas || props.nama || 'Tanpa Nama';
+                    var kecamatan = props.KECAMATAN || props.Kecamatan || props.kecamatan || props.KEC || '-';
+                    var panjang   = props.PANJANG || props.Panjang || props.panjang || props.PANJANG_JL || '-';
+                    var lebar     = props.LEBAR || props.Lebar || props.Lbr_Keras || props.LBR_KERAS || props.lbr_keras || '-';
+                    var fungsiJln = props.FUNGSI || props.Fungsi || props.fungsi || '-';
+                    var xAwal  = props.KOORD_X_AW  || props.X_Awal  || props.x_awal  || props.Koord_X_Aw || '';
+                    var yAwal  = props.KOORD_Y_AW  || props.Y_Awal  || props.y_awal  || props.Koord_Y_Aw || '';
+                    var xAkhir = props.KOORD_X_AK || props.X_Akhir || props.x_akhir || props.Koord_X_Ak || '';
+                    var yAkhir = props.KOORD_Y_AK || props.Y_Akhir || props.y_akhir || props.Koord_Y_Ak || '';
+                    var namaAwalTeks  = props.TK_RUAS_AW  || props.TITIK_AWAL  || props.Tk_Ruas_Aw || '-';
+                    var namaAkhirTeks = props.TK_RUAS_AK || props.TITIK_AKHIR || props.Tk_Ruas_Ak || '-';
+                    var kBaik   = props.KON_BAIK   || props.KONDISI_BAIK   || props.Kon_Baik   || '0';
+                    var kSedang = props.KON_SDG || props.KONDISI_SEDANG || props.Kon_Sdg || '0';
+                    var kRingan = props.KON_RGN || props.RUSAK_RINGAN   || props.Kon_Rgn || '0';
+                    var kBerat  = props.KON_RUSAK  || props.RUSAK_BERAT    || props.Kon_Rusak  || '0';
+
+                    var pAspal   = props.ASPAL   || props.PERKERASAN_ASPAL || props.Aspal   || '0';
+                    var pBeton   = props.RIGID   || props.PERKERASAN_BETON || props.Rigid   || '0';
+                    var pTanahKerikil = props.TANAH_KRI || props.PERKERASAN_KERIK || props.Tanah_Kri || '0';
+            
+                    var koordinatAwal  = (yAwal && xAwal) ? `${yAwal}, ${xAwal}` : '-';
+                    var koordinatAkhir = (yAkhir && xAkhir) ? `${yAkhir}, ${xAkhir}` : '-';
+
+                    // Suntikkan hasil koordinat ke parameter awal dan akhir
+                    var urlLink = `detail_jalan.html?nama=${encodeURIComponent(namaRuas)}&ruas=${encodeURIComponent(noRuas)}&kecamatan=${encodeURIComponent(kecamatan)}&lebar=${encodeURIComponent(lebar)}&panjang=${encodeURIComponent(panjang)}&fungsi=${encodeURIComponent(fungsiJln)}&nama_awal=${encodeURIComponent(namaAwalTeks)}&nama_akhir=${encodeURIComponent(namaAkhirTeks)}&awal=${encodeURIComponent(koordinatAwal)}&akhir=${encodeURIComponent(koordinatAkhir)}&k_baik=${encodeURIComponent(kBaik)}&k_sedang=${encodeURIComponent(kSedang)}&k_ringan=${encodeURIComponent(kRingan)}&k_berat=${encodeURIComponent(kBerat)}&p_aspal=${encodeURIComponent(pAspal)}&p_beton=${encodeURIComponent(pBeton)}&p_tanah_kerikil=${encodeURIComponent(pTanahKerikil)}`;
+                                        
+                    var tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="text-center">${counter++}</td>
+                        <td>${noRuas}</td>
+                        <td style="font-weight: bold; text-align: left;">${namaRuas}</td>
+                        <td style="text-align: left;">${kecamatan}</td>
+                        <td class="text-center">${panjang}</td>
+                        <td class="text-center">${lebar}</td>
+                        <td class="text-center">
+                            <a href="${urlLink}" target="_self" class="btn-detail">Aksi</a>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            })
+            .catch(error => {
+                console.error(error);
+                document.getElementById('tabel-laporan-geojson').innerHTML = `<tr><td colspan="7" class="text-center" style="color:red; padding:30px;">Gagal memuat berkas spasial 'garis/jalan_2025.json'. Pastikan file tersebut ada di dalam folder utama.</td></tr>`;
+            });
+    </script>
+    <script>
+        // ========================================================
+        // FUNGSI UTAMA LIVE SEARCH REAL-TIME (ANTI-LOADING)
+        // ========================================================
+        function fungsiFilterCariJalanRealtime() {
+            var teksCari = document.getElementById("input-cari-jalan").value.toLowerCase();
+            var wadahTabel = document.getElementById("tabel-laporan-geojson");
+            var barisData = wadahTabel.getElementsByTagName("tr");
+
+            for (var i = 0; i < barisData.length; i++) {
+                var kolomNoRuas = barisData[i].getElementsByTagName("td")[1];   // Mengambil kolom ke-2 (No Ruas)
+                var kolomNamaJalan = barisData[i].getElementsByTagName("td")[2]; // Mengambil kolom ke-3 (Nama Jalan)
+
+                if (kolomNoRuas || kolomNamaJalan) {
+                    var teksNoRuas = kolomNoRuas ? (kolomNoRuas.textContent || kolomNoRuas.innerText) : "";
+                    var teksNamaJalan = kolomNamaJalan ? (kolomNamaJalan.textContent || kolomNamaJalan.innerText) : "";
+
+                    // Jika teks yang diketik cocok dengan No Ruas atau Nama Jalan, tampilkan barisnya
+                    if (teksNoRuas.toLowerCase().indexOf(teksCari) > -1 || teksNamaJalan.toLowerCase().indexOf(teksCari) > -1) {
+                        barisData[i].style.display = "";
+                    } else {
+                        barisData[i].style.display = "none"; // Sembunyikan baris jika tidak cocok
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

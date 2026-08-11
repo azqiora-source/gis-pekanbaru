@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grafik Statistik Tahunan - WebGIS Pekanbaru</title>
+    <!-- Memanggil Bootstrap & Pustaka Chart.js Resmi secara Online (CDN) -->
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+     <script src="js/chart.js"></script>
+     <script src="js/datalabels.js"></script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            padding-bottom: 50px;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        .container-grafik {
+            max-width: 95%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .card-grafik {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            padding: 20px;
+            margin-bottom: 25px;
+            height: 400px; /* Mengunci tinggi card agar simetris kanan-kiri */
+        }
+        .judul-grafik {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e293b;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========================================================
+       1. HEADER MENU NAVIGASI PREMIUM (SINKRON SE-APLIKASI)
+       ======================================================== -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: rgba(30, 41, 59, 0.95); padding: 15px 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-bottom: 2px solid #16a085;">
+        <div class="container-fluid" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <img src="logo-pku.png" alt="Logo" style="height: 50px; width: auto;">
+                <div>
+                    <h1 style="margin: 0; font-size: 16px; font-weight: 800; color: #ffffff; text-transform: uppercase;">Webgis Jalan & Jembatan</h1>
+                    <p style="margin: 0; font-size: 11px; font-weight: 600; color: #cbd5e1; text-transform: uppercase;">Kota Pekanbaru</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <a href="beranda.html" style="color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600;">Home</a>
+                <a href="peraturan.html" style="color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600;">Peraturan</a>
+                <a href="laporan.html" style="color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600;">Lapor</a>
+                <a href="peta.html" style="color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600;">Peta</a>
+                <a href="daftar_jalan.html" style="color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600;">Jalan</a>
+                <a href="jembatan.html" style="color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600;">Jembatan</a>
+                <!-- Menu Grafik menyala aktif penanda halaman -->
+                <a href="grafik.html" style="color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; border-bottom: 2px solid #ffffff; padding-bottom: 2px;">Grafik</a>
+                <a href="kecamatan.html" style="color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600;">Kecamatan</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========================================================
+       2. KONTEN UTAMA: DASHBOARD GRAFIK STATISTIK
+       ======================================================== -->
+    <div class="container-grafik">
+        
+        <div style="margin-top: 15px; margin-bottom: 25px;">
+            <h2 style="margin: 0; color: #2c3e50; font-weight: bold; text-transform: uppercase;">Dashboard Statistik Jalan</h2>
+            <p style="margin: 5px 0 0 0; color: #64748b; font-size: 13px; font-weight: 500;">Visualisasi komparasi berkala kondisi fisik dan tipe permukaan jalan Kota Pekanbaru.</p>
+        </div>
+
+        <!-- BARIS KARTU GRAFIK (SEJAJAR KANAN-KIRI) -->
+        <div class="row">
+            <!-- Grafik Kiri: Kondisi Jalan (Mantap vs Tidak Mantap) -->
+            <div class="col-md-6">
+                <div class="card-grafik">
+                    <div class="judul-grafik">📊 Tren Tingkat Kemantapan Jalan (Km)</div>
+                    <div style="position: relative; width: 100%; height: 320px;">
+                        <canvas id="grafikKondisiTahunan"></canvas>
+                    </div>
+                </div>
+            </div>
+            <!-- ========================================================
+            ADD-ON: WADAH INTERAKTIF RINCIAN TAHUNAN (MUNCUL DI BAWAH GRAFIK KONDISI)
+            ======================================================== -->
+            <!-- PERBAIKAN SAKTI: SEMBUNYIKAN WADAH SEBELUM BATANG TAHUN DIKLIK -->
+            <div id="wadah-rincian-interaktif" style="display: none; margin-top: 20px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.05); padding: 20px;">
+
+                
+                <!-- Judul Dinamis yang akan Berubah Sesuai Tahun yang Diklik -->
+                <div style="font-size: 14px; font-weight: 700; color: #1e293b; text-transform: uppercase; margin-bottom: 15px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                    🔵 Rincian Data <span id="rincian-label-tahun" style="color: #2563eb;">-</span>
+                </div>
+
+                <!-- Baris Grafik Donat dan Gauge Setengah Lingkaran -->
+                <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <!-- Box Donat Proporsi Kondisi -->
+                    <div style="flex: 1; min-width: 200px; border: 1px solid #f1f5f9; padding: 10px; border-radius: 8px; text-align: center;">
+                        <span style="font-size: 11px; font-weight: 700; color: #64748b; display: block; margin-bottom: 5px;">PROPORSI KONDISI JALAN</span>
+                        <div style="position: relative; height: 140px;"><canvas id="chartDonatKondisi"></canvas></div>
+                    </div>
+                    <!-- Box Gauge Tingkat Kemantapan -->
+                    <div style="flex: 1; min-width: 200px; border: 1px solid #f1f5f9; padding: 10px; border-radius: 8px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                        <span style="font-size: 11px; font-weight: 700; color: #64748b; display: block; margin-bottom: 5px;">TINGKAT KEMANTAPAN</span>
+                        <div style="position: relative; height: 90px; width: 150px;"><canvas id="chartGaugeMantap"></canvas></div>
+                        <span id="teks-persen-gauge" style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 5px;">0.0%</span>
+                        <span style="font-size: 10px; font-weight: 600; color: #94a3b8;">Jalan Mantap</span>
+                    </div>
+                </div>
+
+                <!-- Tabel Rekapitulasi Angka Mikro -->
+                <div style="font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 8px;">🗂️ TABEL REKAPITULASI</div>
+                <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; border: 1px solid #e2e8f0;">
+                    <thead>
+                        <tr style="background: #f8fafc; color: #334155; font-weight: bold; border-bottom: 2px solid #e2e8f0;">
+                            <th style="padding: 6px; border: 1px solid #e2e8f0;">Kondisi</th>
+                            <th style="padding: 6px; border: 1px solid #e2e8f0;">Panjang (Km)</th>
+                            <th style="padding: 6px; border: 1px solid #e2e8f0;">Persentase (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody style="font-weight: 600;">
+                        <tr><td style="padding: 6px; border: 1px solid #e2e8f0; background: #1ce611; color: white; text-align: left;">Baik</td><td id="tab-b-km" style="border: 1px solid #e2e8f0;">0.00</td><td id="tab-b-pct" style="border: 1px solid #e2e8f0;">0.0%</td></tr>
+                        <tr><td style="padding: 6px; border: 1px solid #e2e8f0; background: #ede619; color: white; text-align: left;">Sedang</td><td id="tab-s-km" style="border: 1px solid #e2e8f0;">0.00</td><td id="tab-s-pct" style="border: 1px solid #e2e8f0;">0.0%</td></tr>
+                        <tr><td style="padding: 6px; border: 1px solid #e2e8f0; background: #ee6503; color: white; text-align: left;">Rusak Ringan</td><td id="tab-rr-km" style="border: 1px solid #e2e8f0;">0.00</td><td id="tab-rr-pct" style="border: 1px solid #e2e8f0;">0.0%</td></tr>
+                        <tr><td style="padding: 6px; border: 1px solid #e2e8f0; background: #eb0707; color: white; text-align: left;">Rusak Berat</td><td id="tab-rb-km" style="border: 1px solid #e2e8f0;">0.00</td><td id="tab-rb-pct" style="border: 1px solid #e2e8f0;">0.0%</td></tr>
+                        <tr style="background: #f1f5f9; color: #1e293b; font-weight: bold; border-top: 2px solid #cbd5e1;"><td style="padding: 6px; border: 1px solid #e2e8f0; text-align: left;">TOTAL KESELURUHAN</td><td id="tab-tot-km" style="border: 1px solid #e2e8f0;">0.00</td><td style="border: 1px solid #e2e8f0;">100%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Grafik Kanan: Jenis Perkerasan Jalan -->
+            <div class="col-md-6">
+                <div class="card-grafik">
+                    <div class="judul-grafik">📈 Perkembangan Tipe Permukaan Perkerasan (Km)</div>
+                    <div style="position: relative; width: 100%; height: 320px;">
+                        <canvas id="grafikPerkerasanTahunan"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+        <!-- ========================================================
+       MESIN GRAFIK OTOMATIS: KALKULATOR MULTI-TAHUN DATA NYAJA JSON
+       ======================================================== -->
+        <!-- ========================================================
+       ENGINE DASHBOARD STATISTIK: KALKULATOR GABUNGAN KONDISI & PERKERASAN
+       ======================================================== -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // 1. Tentukan daftar tahun database spasial yang dibandingkan
+            const daftarTahun = ["2024", "2025"];
+            
+            // Antrean fetch dinamis ganda (jalan & jalanpotong) per tahun dari sub-folder garis/
+            const antreanFetch = daftarTahun.map(th => 
+                Promise.all([
+                    fetch(`garis/jalan_${th}.json`).then(res => res.json()).catch(() => null),
+                    fetch(`garis/jalanpotong_${th}.json`).then(res => res.json()).catch(() => null)
+                ])
+            );
+
+            // 2. Eksekusi penyedotan seluruh berkas file secara kolektif di latar belakang RAM
+            Promise.all(antreanFetch).then(kumpulanDataTahunan => {
+                let instanceDonat = null;
+                let instanceGauge = null;
+
+                // Array penampung nilai akhir Grafik Kiri (Kondisi)
+                let arrayBaik  = [], arraySedang = [], arrayRingan = [], arrayBerat  = [];
+                let arrayPersenMantap = [];
+
+                // Array penampung nilai akhir Grafik Kanan (Perkerasan)
+                let arrayAspal = [], arrayBeton  = [], arrayKerikil = [], arrayTanah  = [];
+
+                // 3. Mulai hitung matematika spasial per tahun secara real-time
+                daftarTahun.forEach((th, indeks) => {
+                    const [dataJalan, dataPotong] = kumpulanDataTahunan[indeks];
+                    
+                    let b = 0, s = 0, rr = 0, rb = 0;
+                    let asp = 0, bet = 0, ker = 0, tan = 0;
+                    let grandTotalPanjangJalanUtama = 0;
+
+                    // A. Tarik total panjang ruas SK Walikota dari data induk jalan
+                    if (dataJalan && dataJalan.features) {
+                        dataJalan.features.forEach(f => {
+                            grandTotalPanjangJalanUtama += parseFloat(f.properties.PANJANG || f.properties.Panjang || f.properties.panjang || 0);
+                        });
+                    }
+
+                    // B. Tarik sebaran data potongan dari data segmen jalanpotong
+                    if (dataPotong && dataPotong.features) {
+                        dataPotong.features.forEach(feat => {
+                            const props = feat.properties;
+                            const pjgKm = parseFloat(props.PANJANG || props.Panjang || props.panjang || props.PANJANG_M || 0) / 1000; // Meter ke KM
+                            
+                            const knd = (props.KONDISI || props.Kondisi || '').toString().trim().toUpperCase();
+                            const pkr = (props.PERKERASAN || props.TIPE_KERAS || props.Tipe_Keras || '').toString().trim().toUpperCase();
+
+                            // Akumulasi Kondisi Fisik
+                            if (knd === 'B' || knd === 'BAIK') b += pjgKm;
+                            else if (knd === 'S' || knd === 'SEDANG') s += pjgKm;
+                            else if (knd === 'RR' || knd === 'RUSAK RINGAN') rr += pjgKm;
+                            else if (knd === 'RB' || knd === 'RUSAK BERAT') rb += pjgKm;
+
+                            // Akumulasi Tipe Perkerasan Jalan
+                            if (pkr === 'A' || pkr === 'ASPAL') asp += pjgKm;
+                            else if (pkr === 'B' || pkr === 'BETON' || pkr === 'RIGID') bet += pjgKm;
+                            else if (pkr === 'K' || pkr === 'KERIKIL') ker += pjgKm;
+                            else if (pkr === 'T' || pkr === 'TANAH') tan += pjgKm;
+                        });
+                    }
+
+                    // C. Hitung nilai persentase (%) tingkat kemantapan jalan
+                    const totalMantap = b + s;
+                    let persenMantap = 0;
+                    if (grandTotalPanjangJalanUtama > 0) {
+                        persenMantap = (totalMantap / grandTotalPanjangJalanUtama) * 100;
+                    }
+
+                    // Masukkan hasil kalkulasi ke array dataset grafik masing-masing (2 desimal)
+                    arrayBaik.push(parseFloat(b.toFixed(2)));
+                    arraySedang.push(parseFloat(s.toFixed(2)));
+                    arrayRingan.push(parseFloat(rr.toFixed(2)));
+                    arrayBerat.push(parseFloat(rb.toFixed(2)));
+                    arrayPersenMantap.push(parseFloat(persenMantap.toFixed(2)));
+
+                    arrayAspal.push(parseFloat(asp.toFixed(2)));
+                    arrayBeton.push(parseFloat(bet.toFixed(2)));
+                    arrayKerikil.push(parseFloat(ker.toFixed(2)));
+                    arrayTanah.push(parseFloat(tan.toFixed(2)));
+                });
+
+                // ========================================================
+                // 4. INJECT DATA KE GRAFIK 1: TREN KONDISI JALAN (KIRI)
+                // ========================================================
+                const ctxKondisi = document.getElementById('grafikKondisiTahunan').getContext('2d');
+                new Chart(ctxKondisi, {
+                      // KUNCI EMAS 1: Daftarkan objek plugin pendamping di sini (Sejajar dengan properti data)
+                    plugins: [ChartDataLabels],
+
+                    data: {
+                        labels: daftarTahun.map(t => `Tahun ${t}`), 
+                        datasets: [
+                            { type: 'bar', label: 'Baik', data: arrayBaik, backgroundColor: '#66bb6a', stack: 'Stack 0', order: 2 },
+                            { type: 'bar', label: 'Sedang', data: arraySedang, backgroundColor: '#fff176', stack: 'Stack 0', order: 2 },
+                            { type: 'bar', label: 'Rusak Ringan', data: arrayRingan, backgroundColor: '#ffb74d', stack: 'Stack 0', order: 2 },
+                            { type: 'bar', label: 'Rusak Berat', data: arrayBerat, backgroundColor: '#e53935', stack: 'Stack 0', order: 2 },
+                            {
+                                type: 'line', label: 'Kemantapan', data: arrayPersenMantap,
+                                borderColor: '#1e88e5', borderWidth: 3, backgroundColor: '#1e88e5',
+                                pointBackgroundColor: '#ffffff', pointBorderColor: '#1e88e5', pointBorderWidth: 3,
+                                pointRadius: 5, pointHoverRadius: 7, yAxisID: 'y1', order: 1, 
+
+                                pointStyle: 'circle', // Membuat penanda titik berbentuk lingkaran bulat cantik
+
+                                datalabels: {
+                                    display: true,
+                                    align: 'top',            // Posisi balon mengapung tepat di atas titik biru
+                                    anchor: 'end',
+                                    backgroundColor: '#ffffff', // Latar belakang balon putih bersih sesuai gambar
+                                    borderColor: '#1e88e5',     // Garis tepi biru serasi
+                                    borderWidth: 1,
+                                    borderRadius: 6,            // Membuat sudut balon membulat halus kustom
+                                    padding: { top: 4, bottom: 4, left: 8, right: 8 }, // Jarak napas di dalam balon
+                                    font: { family: 'Segoe UI', weight: 'bold', size: 11 },
+                                    color: '#1e88e5',           // Warna teks angka biru pekat sesuai gambar
+                                    formatter: function(value) {
+                                        // Mengubah format koma internasional (.) menjadi koma Indonesia (,) + lambang %
+                                        return value.toString().replace('.', ',') + ' %';
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: {
+                            datalabels: {
+                                    display: false
+                                }, 
+                            legend: { position: 'top', 
+                                    labels: {
+                                        usePointStyle: true, // KUNCI 3: Wajib TRUE agar kotak kaku berubah mengikuti jenis dataset
+                                        boxWidth: 20, 
+                                        font: { weight: '600', size: 11, family: 'Segoe UI' } } },
+                            tooltip: {
+                                backgroundColor: '#ffffff', titleColor: '#1e293b', bodyColor: '#334155', borderColor: '#cbd5e1', borderWidth: 1, padding: 12, boxPadding: 6,
+                                callbacks: { label: function(c) { return c.dataset.label === 'Kemantapan' ? c.dataset.label + ': ' + c.raw + '%' : c.dataset.label + ': ' + c.raw.toLocaleString('id-ID') + ' km'; } }
+                            }
+                        },
+                        
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Panjang (Km)', font: { weight: '600', size: 11 } } },
+                            y1: { stacked: false, position: 'right', min: 0, max: 100, grid: { display: false }, title: { display: true, text: 'Tingkat Kemantapan (%)', font: { weight: '600', size: 11 } }, ticks: { callback: function(v) { return v + '%'; } } }
+                        },
+                        // ========================================================
+                        // ADD-ON: ENGINE INTERAKTIF CLIK DRILL-DOWN (SUNTIK DI OPTIONS CHART UTAMA)
+                        // ========================================================
+                        // Buat objek memori global pembantu di luar perulangan untuk menyimpan instance sub-chart agar tidak tabrakan
+                        
+                        // Taruh opsi onClick ini sejajar dengan properti responsive atau plugins Anda:
+                        onClick: function(event, arrayElemenAktif) {
+                            // Jika user mengeklik tepat pada salah satu batang tiang tahun
+                            if (arrayElemenAktif.length > 0) {
+                                
+                                document.getElementById('wadah-rincian-interaktif').style.display = 'block';
+                                const indeksElemen = arrayElemenAktif[0].index;
+                                
+                                // Ambil label tahun yang diklik (misal: "2024")
+                                const tahunKlik = daftarTahun[indeksElemen];
+                                document.getElementById('rincian-label-tahun').innerText = tahunKlik;
+
+                                // Ambil volume angka kilometer riil dari hasil kalkulasi variabel array yang sudah kita miliki di atas
+                                const b  = arrayBaik[indeksElemen];
+                                const s  = arraySedang[indeksElemen];
+                                const rr = arrayRingan[indeksElemen];
+                                const rb = arrayBerat[indeksElemen];
+                                const pMantap = arrayPersenMantap[indeksElemen];
+                                const totalKm = b + s + rr + rb;
+
+                                // A. SUNTIKKAN DATA ANGKA KE DALAM TABEL REKAPITULASI BAWAH
+                                document.getElementById('tab-b-km').innerText  = b.toFixed(2);
+                                document.getElementById('tab-s-km').innerText  = s.toFixed(2);
+                                document.getElementById('tab-rr-km').innerText = rr.toFixed(2);
+                                document.getElementById('tab-rb-km').innerText = rb.toFixed(2);
+                                document.getElementById('tab-tot-km').innerText = totalKm.toFixed(2);
+
+                                document.getElementById('tab-b-pct').innerText  = ((b/totalKm)*100).toFixed(2) + "%";
+                                document.getElementById('tab-s-pct').innerText  = ((s/totalKm)*100).toFixed(2) + "%";
+                                document.getElementById('tab-rr-pct').innerText = ((rr/totalKm)*100).toFixed(2) + "%";
+                                document.getElementById('tab-rb-pct').innerText = ((rb/totalKm)*100).toFixed(2) + "%";
+                                document.getElementById('teks-persen-gauge').innerText = pMantap.toFixed(2) + "%";
+
+                                // B. RE-RENDER GRAFIK DONAT PROPORSI KONDISI JALAN
+                                if (instanceDonat) { instanceDonat.destroy(); } // Hancurkan chart lama agar tidak bug saat diarahkan kursor
+                                const ctxDonat = document.getElementById('chartDonatKondisi').getContext('2d');
+                                instanceDonat = new Chart(ctxDonat, {
+                                    type: 'doughnut',
+                                    data: {
+                                        labels: ['Baik', 'Sedang', 'Rsk Ringan', 'Rsk Berat'],
+                                        datasets: [{ 
+                                            data: [b, s, rr, rb], 
+                                            backgroundColor: ['#66bb6a', '#fff176', '#ffb74d', '#e53935'], // Menyamakan warna cerah sesuai grafik utama & referensi
+                                            borderWidth: 2,
+                                            borderColor: '#ffffff'
+                                        }]
+                                    },
+                                    options: { 
+                                        responsive: true, 
+                                        maintainAspectRatio: false, 
+                                        layout: {
+                                            padding: 5 // Memberikan ruang napas di luar lingkaran agar teks label tidak terpotong tepi dinding
+                                        },
+                                        plugins: { 
+                                            // 1. Memunculkan baris legenda kotak warna di bagian bawah tengah
+                                            legend: { 
+                                                display: true,
+                                                position: 'bottom',
+                                                labels: {
+                                                    boxWidth: 12,
+                                                    font: { family: 'Segoe UI', weight: '600', size: 10 }
+                                                }
+                                            },
+                                            // 2. KUSTOMISASI BALON INFORMASI SAAT DISOROT MOUSE
+                                            tooltip: {
+                                                callbacks: {
+                                                    label: function(context) {
+                                                        let nilai = context.raw || 0;
+                                                        let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                                        let persen = ((nilai / total) * 100).toFixed(2) + '%';
+                                                        return context.label + ': ' + nilai.toLocaleString('id-ID') + ' km (' + persen + ')';
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                });
+
+                                // C. RE-RENDER GRAFIK GAUGE SETENGAH LINGKARAN MANTAP
+                                if (instanceGauge) { instanceGauge.destroy(); }
+                                const ctxGauge = document.getElementById('chartGaugeMantap').getContext('2d');
+                                instanceGauge = new Chart(ctxGauge, {
+                                    type: 'doughnut',
+                                    data: {
+                                        datasets: [{
+                                            data: [pMantap, 100 - pMantap],
+                                            backgroundColor: ['#2563eb', '#f1f5f9'], // Biru untuk Mantap, Abu-abu untuk sisa tidak mantap
+                                            borderWidth: 0
+                                        }]
+                                    },
+                                    options: {
+                                        responsive: true, maintainAspectRatio: false,
+                                        rotation: -90,  // Diputar agar memotong lingkaran dimulai dari kiri bawah
+                                        circumference: 180, // Memotong lingkaran penuh menjadi hanya busur setengah lingkaran murni
+                                        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                                        cutout: '75%' // Membuat diameter lingkaran tengah lebih tipis dan modis
+                                    }
+                                });
+                            }
+                        },
+                        
+                    }
+                });
+
+                // ========================================================
+                // 5. INJECT DATA KE GRAFIK 2: PERKEMBANGAN TIPE PERKERASAN (KANAN)
+                // ========================================================
+                const ctxPerkerasan = document.getElementById('grafikPerkerasanTahunan').getContext('2d');
+                new Chart(ctxPerkerasan, {
+                    type: 'bar', // Menggunakan batang menumpuk murni (Stacked Bar)
+                    data: {
+                        labels: daftarTahun.map(t => `Tahun ${t}`),
+                        datasets: [
+                            { label: 'Aspal', data: arrayAspal, backgroundColor: '#475569', stack: 'Stack 1' },        // Abu-abu Gelap (Slate 600)
+                            { label: 'Beton/Rigid', data: arrayBeton, backgroundColor: '#94a3b8', stack: 'Stack 1' },   // Abu-abu Beton (Slate 400)
+                            { label: 'Kerikil/Telford', data: arrayKerikil, backgroundColor: '#cbd5e1', stack: 'Stack 1' }, // Abu-abu Terang (Slate 300)
+                            { label: 'Tanah/Blm Tembus', data: arrayTanah, backgroundColor: '#a16207', stack: 'Stack 1' } // Cokelat Tanah (Yellow 700)
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: { font: { weight: '600', size: 11, family: 'Segoe UI' } }
+                            },
+                            tooltip: {
+                                backgroundColor: '#ffffff',
+                                titleColor: '#1e293b',
+                                bodyColor: '#334155',
+                                borderColor: '#cbd5e1',
+                                borderWidth: 1,
+                                padding: 12,
+                                boxPadding: 6,
+                                titleFont: { weight: 'bold', size: 13 },
+                                bodyFont: { size: 12 },
+                                callbacks: {
+                                    label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw.toLocaleString('id-ID') + ' km';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: {stacked: true, // Mengunci tiang tipe jalan menumpuk ke atas secara simetris
+                                beginAtZero: true,
+                                title: { display: true, text: 'Panjang Perkerasan (Km)', font: { weight: '600', size: 11 } }
+                            }
+                        }
+                    }
+                });
+            });
+        });            
+
+    </script>
+
+
+</body>
+</html>

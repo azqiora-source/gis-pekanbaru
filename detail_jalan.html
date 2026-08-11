@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <!-- Tambahkan di dalam <head> detail_jalan.html -->
+    <link rel="stylesheet" href="css/leaflet.css">
+    <script src="js/leaflet.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Informasi Ruas Jalan</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; color: #333; }
+        .container-box { max-width: 1200px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .page-title { text-align: center; font-size: 26px; font-weight: 700; color: #2c3e50; padding-bottom: 15px; margin-bottom: 25px; border-bottom: 2px solid #e2e8f0; }
+        .row-grid { display: flex; gap: 25px; flex-wrap: wrap; margin-bottom: 25px; }
+        .col-6 { flex: 1; min-width: 300px; }
+        .card-custom { background: white; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.03); }
+        .card-header-custom { background-color: #2c3e50; color: white; padding: 12px 15px; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; }
+        .table-custom { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+        .table-custom th, .table-custom td { padding: 12px 15px; border-bottom: 1px solid #e2e8f0; }
+        .table-custom tr:nth-child(even) { background-color: #f8fafc; }
+        .table-custom th { width: 42%; font-weight: 600; color: #64748b; background-color: #f8fafc; border-right: 1px solid #e2e8f0; }
+        .text-primary-custom { color: #16a085; font-weight: 600; }
+        .table-title-blue { background-color: #2980b9 !important; color: white; font-weight: 600; text-align: left; }
+        .table-title-blue th { color: white !important; background-color: #2980b9 !important; border-right: none; }
+    
+    
+        .mini-map-legend {
+            background: white;
+            padding: 8px 12px;
+            font-size: 11px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-weight: 600;
+            line-height: 1.5;
+            color: #333;
+            border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+            border: 1px solid #cbd5e1;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .legend-color-line {
+            width: 25px;
+            height: 5px;
+            border-radius: 2px;
+        }    
+    .custom-pin-marker {
+        background-color: #e74c3c; /* Warna merah berani */
+        color: white;
+        border: 2px solid white;
+        border-radius: 50%;
+        text-align: center;
+        font-size: 11px;
+        font-weight: bold;
+        line-height: 20px; /* Menyelaraskan teks di tengah bulatan */
+        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+    .pin-awal { background-color: #2ecc71 !important; } /* Warna hijau untuk Awal */
+    .pin-akhir { background-color: #e74c3c !important; } /* Warna merah untuk Akhir */
+    </style>
+</head>
+<body>
+
+    <!-- ========================================================
+   HEADER NAVIGATION BAR PREMIUM (SINKRON DENGAN BERANDA)
+   ======================================================== -->
+<nav class="navbar navbar-expand-lg navbar-dark" style="background-color: rgba(30, 41, 59, 0.95); padding: 15px 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-bottom: 2px solid #16a085;">
+    <div class="container-fluid" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+        
+        <!-- BAGIAN KIRI: LOGO PEMKOT PEKANBARU & JUDUL PORTAL -->
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <!-- Mengambil logo Pemkot Pekanbaru yang ada di folder proyek Anda -->
+            <img src="logo-pku.png" alt="Logo" style="height: 40px; margin-right: 20px;">
+            <div>
+                <h1 style="margin: 0; font-size: 16px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px; text-transform: uppercase;">Webgis Jalan & Jembatan</h1>
+                <p style="margin: 0; font-size: 11px; font-weight: 600; color: #cbd5e1; text-transform: uppercase;">Kota Pekanbaru</p>
+            </div>
+        </div>
+
+        <!-- BAGIAN KANAN: BARIS MENU NAVIGASI INTERAKTIF -->
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <style>
+                .nav-item-custom {
+                    color: #e2e8f0 !important;
+                    text-decoration: none !important;
+                    font-size: 13px !important;
+                    font-weight: 600 !important;
+                    text-transform: capitalize;
+                    transition: all 0.2s ease-in-out;
+                    padding: 5px 8px;
+                }
+                .nav-item-custom:hover {
+                    color: #1abc9c !important; /* Efek menyala hijau toska saat disorot */
+                }
+                .nav-item-active {
+                    color: #ffffff !important;
+                    font-weight: 700 !important;
+                    border-bottom: 2px solid #ffffff; /* Garis bawah penanda halaman aktif */
+                }
+            </style>
+            <!-- Alamat tautan disesuaikan dengan file yang ada di folder Laragon Anda -->
+            <a href="beranda.html" class="nav-item-custom">Home</a>
+            <!-- Menu Lapor menyala aktif karena kita sedang berada di halaman laporan -->
+            <a href="laporan.html" class="nav-item-custom nav-item-active">Lapor</a>
+            <a href="peta.html" class="nav-item-custom">Peta</a>
+            <a href="daftar_jalan.html" class="nav-item-custom">Jalan</a>
+            <a href="jembatan.html" class="nav-item-custom">Jembatan</a>
+            
+        </div>
+
+    </div>
+</nav>
+    
+    <!-- ========================================================
+       FITUR PRESTISIUS: SAKELAR TAHUN DINAMIS PADA PROFIL DETAIL JALAN
+       ======================================================== -->
+    <div style="max-width: 95%; margin: 20px auto 10px auto; padding: 0 15px; display: flex; justify-content: flex-end;">
+        <div style="display: flex; align-items: center; gap: 10px; background: #ffffff; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; width: 200px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
+            <span style="font-size: 14px;">📅</span>
+            <!-- Saat tahun diganti, mesin muatUlangProfilJalanTahun() akan otomatis memproses ulang file JSON -->
+            <select id="detail-filter-tahun" onchange="window.gantiTahunDetailReload()" style="width: 100%; border: none; background: transparent; font-size: 12px; font-weight: 700; color: #1e293b; outline: none; cursor: pointer;">
+                <option value="2026">Tahun 2026</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2024">Tahun 2024</option>
+            </select>
+        </div>
+    </div>
+    <div class="container-box">
+        <!-- Judul Otomatis Berubah Berdasarkan Jalan yang Diklik -->
+        <h2 class="page-title" id="judul-jalan">Memuat Data Jalan...</h2>
+
+        <!-- Tempatkan kotak peta ini di posisi yang Anda inginkan (misal di atas atau bawah tabel) -->
+        <div class="card-custom" style="margin-top: 25px;">
+            <div class="card-header-custom">🗺️ PETA LOKASI RUAS JALAN</div>
+            <div class="card-body">
+                <!-- Wadah Peta Mini -->
+                <div id="mini-map" style="width: 100%; height: 350px; background-color: #e3f2fd;"></div>
+            </div>
+        </div>
+        <div class="row-grid">
+            <div class="col-6">
+                <div class="card-custom">
+                    <div class="card-header-custom">📋 KETERANGAN JALAN</div>
+                    <div class="card-body">
+                        <table class="table-custom">
+                            <tr><th>No. Ruas</th><td id="txt-no-ruas">-</td></tr>
+                            <tr><th>Nama Ruas</th><td id="txt-nama-ruas">-</td></tr>
+                            <tr><th>Panjang (Km)</th><td id="txt-panjang">-</td></tr>
+                            <tr><th>Lebar (m)</th><td id="txt-lebar">-</td></tr>
+                            <tr><th>Status</th><td id="txt-status">Jalan Kota</td></tr>
+                            <tr><th>Fungsi</th><td id="txt-fungsi">-</td></tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="card-custom">
+                    <div class="card-header-custom">📍 LOKASI JALAN</div>
+                    <div class="card-body">
+                        <table class="table-custom">
+                            <tr><th>Kecamatan</th><td class="text-primary-custom" id="txt-kecamatan">-</td></tr>
+                            <tr><th>Pengenal Awal Ruas</th><td id="txt-nama-awal" style="font-weight: bold; color: #2c3e50;">-</td></tr>
+                            <tr><th>Pengenal Akhir Ruas</th><td id="txt-nama-akhir" style="font-weight: bold; color: #2c3e50;">-</td></tr>
+                            <tr><th>Titik Koordinat Awal Ruas</th><td id="txt-awal">-</td></tr>
+                            <!-- Tambahkan id="txt-akhir" di bawah ini -->
+                            <tr><th>Titik Koordinat Akhir Ruas</th><td id="txt-akhir">-</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6">
+                <div class="card-custom">
+                    <div class="card-header-custom">🌉 DATA JEMBATAN PADA RUAS JALAN</div>
+                    <div class="card-body">
+                        <table class="table-custom" style="text-align: center;">
+                            <tr style="background-color: #f1f5f9; font-weight: 600; color: #475569;">
+                                <td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">No</td>
+                                <td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">No Jembatan</td>
+                                <td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">Nama Jembatan</td>
+                            </tr>
+                            <tr>
+                                <td colspan="3" style="padding: 40px; color: #94a3b8; font-style: italic;">Tidak ada data jembatan di ruas ini</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 25px; width: 100%;">
+            
+            <!-- KOTAK TABEL KIRI: KONDISI TAHUNAN JALAN -->
+            <div class="card-custom" style="flex: 1; min-width: 300px; margin-top: 0 !important;">
+                <div class="card-header-custom">📊 KONDISI TAHUNAN JALAN</div>
+                <div class="card-body">
+                    <table class="table-custom">
+                        <tr class="table-title-blue">
+                            <th width="50%">Kondisi</th>
+                            <th width="50%">Tahun <span id="label-tahun-kondisi">2025</span> (Km)</th>
+                        </tr>
+                        <tr><td>Baik</td><td id="txt-kondisi-baik" style="font-weight:600; text-align:right; padding-right:25px;">-</td></tr>
+                        <tr><td>Sedang</td><td id="txt-kondisi-sedang" style="font-weight:600; text-align:right; padding-right:25px;">-</td></tr>
+                        <tr><td>Rusak Ringan</td><td id="txt-kondisi-ringan" style="font-weight:600; text-align:right; padding-right:25px;">-</td></tr>
+                        <tr><td>Rusak Berat</td><td id="txt-kondisi-berat" style="font-weight:600; text-align:right; padding-right:25px;">-</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- KOTAK TABEL KANAN: JENIS PERKERASAN JALAN -->
+            <div class="card-custom" style="flex: 1; min-width: 300px; margin-top: 0 !important;">
+                <div class="card-header-custom">🛣️ JENIS PERKERASAN JALAN</div>
+                <div class="card-body">
+                    <table class="table-custom">
+                        <tr class="table-title-blue">
+                            <th width="50%">Tipe Perkerasan</th>
+                            <th width="50%">Tahun <span id="label-tahun-perkerasan">2025</span> (%)</th>
+
+                        </tr>
+                        <tr><td>Aspal</td><td id="txt-pkr-aspal" style="font-weight:600; text-align:right; padding-right:25px;">-</td></tr>
+                        <tr><td>Rigid / Beton</td><td id="txt-pkr-beton" style="font-weight:600; text-align:right; padding-right:25px;">-</td></tr>
+                        <tr><td>Tanah dan Kerikil</td><td id="txt-pkr-tanah-kerikil" style="font-weight:600; text-align:right; padding-right:25px;">-</td></tr>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+    // FUNGSI JAVASCRIPT DINAMIS UNTUK MEMBACA DATA KOORDINAT/ATRIBUT
+    window.onload = function() {
+        // 1. Ambil seluruh data parameter yang dikirim dari URL peta
+        var urlParams = new URLSearchParams(window.location.search);
+        var namaJalan = urlParams.get('nama');
+        var nomorRuas = urlParams.get('ruas');
+        var kecamatan = urlParams.get('kecamatan');
+        var lebar     = urlParams.get('lebar');
+        var panjang   = urlParams.get('panjang');
+        
+        // PARAMETER BARU YANG DIAMBIL DARI DATA ATRIBUT:
+        var fungsiJln = urlParams.get('fungsi');
+        var namaAwalTempat  = urlParams.get('nama_awal');
+        var namaAkhirTempat = urlParams.get('nama_akhir');
+        var coordAwal = urlParams.get('awal');   // <-- Diubah mengambil 'awal'
+        var coordAkhir = urlParams.get('akhir');
+        // 2. Tangkap tahun dari URL, jika kosong ambil memori lokal, jika kosong baru default 2025
+        let tahunAktif = urlParams.get('tahun') || localStorage.getItem('tahun_terpilih_webgis') || "2025";
+
+        // 3. Pasang nilai tahunAktif tersebut ke tombol dropdown di layar
+        const elemenDropdownDetail = document.getElementById('detail-filter-tahun');
+        if (elemenDropdownDetail) {
+            elemenDropdownDetail.value = tahunAktif;
+        }
+
+        // 4. Kunci memori lokal agar halaman laporan ikut sinkron saat ditekan tombol kembali
+        localStorage.setItem('tahun_terpilih_webgis', tahunAktif);
+        
+                // ========================================================
+        // 3. LOGIKA BARU: ISI TABEL KONDISI & PERKERASAN (SINKRON)
+        // ========================================================
+        var kodeKondisi   = (urlParams.get('kondisi') || '').toString().trim().toUpperCase();
+        var kodePerkerasan = (urlParams.get('perkerasan') || '').toString().trim().toUpperCase();
+        var panjangJalan   = panjang || '0';
+
+        // A. Bersihkan & Isi Tabel Kondisi Tahunan Jalan (B, S, RR, RB)
+        if(document.getElementById('txt-kondisi-baik')) document.getElementById('txt-kondisi-baik').innerText = '-';
+        if(document.getElementById('txt-kondisi-sedang')) document.getElementById('txt-kondisi-sedang').innerText = '-';
+        if(document.getElementById('txt-kondisi-ringan')) document.getElementById('txt-kondisi-ringan').innerText = '-';
+        if(document.getElementById('txt-kondisi-berat')) document.getElementById('txt-kondisi-berat').innerText = '-';
+
+        if (kodeKondisi === 'B' || kodeKondisi === 'BAIK') {
+            if(document.getElementById('txt-kondisi-baik')) document.getElementById('txt-kondisi-baik').innerText = panjangJalan;
+        } else if (kodeKondisi === 'S' || kodeKondisi === 'SEDANG') {
+            if(document.getElementById('txt-kondisi-sedang')) document.getElementById('txt-kondisi-sedang').innerText = panjangJalan;
+        } else if (kodeKondisi === 'RR' || kodeKondisi === 'RUSAK RINGAN') {
+            if(document.getElementById('txt-kondisi-ringan')) document.getElementById('txt-kondisi-ringan').innerText = panjangJalan;
+        } else if (kodeKondisi === 'RB' || kodeKondisi === 'RUSAK BERAT') {
+            if(document.getElementById('txt-kondisi-berat')) document.getElementById('txt-kondisi-berat').innerText = panjangJalan;
+        }
+
+        // B. Bersihkan & Isi Tabel Jenis Perkerasan Jalan
+                
+        if(document.getElementById('txt-pkr-aspal')) document.getElementById('txt-pkr-aspal').innerText = '-';
+        if(document.getElementById('txt-pkr-beton')) document.getElementById('txt-pkr-beton').innerText = '-';
+        if(document.getElementById('txt-pkr-kerikil')) document.getElementById('txt-pkr-kerikil').innerText = '-';
+        if(document.getElementById('txt-pkr-tanah')) document.getElementById('txt-pkr-tanah').innerText = '-';
+
+        if (kodePerkerasan === 'A' || kodePerkerasan === 'ASPAL') {
+            if(document.getElementById('txt-pkr-aspal')) document.getElementById('txt-pkr-aspal').innerText = panjangJalan;
+        } else if (kodePerkerasan === 'B' || kodePerkerasan === 'BETON' || kodePerkerasan === 'RIGID' || kodePerkerasan === 'SEMEN') {
+            if(document.getElementById('txt-pkr-beton')) document.getElementById('txt-pkr-beton').innerText = panjangJalan;
+        } else if (kodePerkerasan === 'K' || kodePerkerasan === 'KERIKIL') {
+            if(document.getElementById('txt-pkr-kerikil')) document.getElementById('txt-pkr-kerikil').innerText = panjangJalan;
+        } else if (kodePerkerasan === 'T' || kodePerkerasan === 'TANAH') {
+            if(document.getElementById('txt-pkr-tanah')) document.getElementById('txt-pkr-tanah').innerText = panjangJalan;
+        }
+
+
+        // 2. Suntikkan datanya ke dalam tabel HTML secara otomatis
+        if (namaJalan) {
+            document.getElementById('judul-jalan').innerText = "Ruas: " + namaJalan;
+            document.getElementById('txt-nama-ruas').innerText = namaJalan;
+            document.getElementById('txt-no-ruas').innerText = nomorRuas || '-';
+            document.getElementById('txt-kecamatan').innerText = kecamatan || '-';
+            document.getElementById('txt-lebar').innerText = lebar ? lebar + " m" : '-';
+            document.getElementById('txt-panjang').innerText = panjang ? panjang + " Km" : '-';
+            
+            // SUNTIKKAN DATA BARU KE ID TABEL:
+            if(document.getElementById('txt-fungsi')) document.getElementById('txt-fungsi').innerText = fungsiJln || '-';
+            if(document.getElementById('txt-nama-awal')) document.getElementById('txt-nama-awal').innerText = namaAwalTempat || '-';
+            if(document.getElementById('txt-nama-akhir')) document.getElementById('txt-nama-akhir').innerText = namaAkhirTempat || '-';
+            if(document.getElementById('txt-awal')) document.getElementById('txt-awal').innerText = coordAwal || '-';
+            if(document.getElementById('txt-akhir')) document.getElementById('txt-akhir').innerText = coordAkhir || '-';
+            
+            if(document.getElementById('txt-kondisi-baik')) document.getElementById('txt-kondisi-baik').innerText = urlParams.get('k_baik') || '0';
+            if(document.getElementById('txt-kondisi-sedang')) document.getElementById('txt-kondisi-sedang').innerText = urlParams.get('k_sedang') || '0';
+            if(document.getElementById('txt-kondisi-ringan')) document.getElementById('txt-kondisi-ringan').innerText = urlParams.get('k_ringan') || '0';
+            if(document.getElementById('txt-kondisi-berat')) document.getElementById('txt-kondisi-berat').innerText = urlParams.get('k_berat') || '0';
+
+            // 2. Masukkan Angka ke Tabel Jenis Perkerasan Jalan
+            if(document.getElementById('txt-pkr-aspal')) document.getElementById('txt-pkr-aspal').innerText = urlParams.get('p_aspal') || '0';
+            if(document.getElementById('txt-pkr-beton')) document.getElementById('txt-pkr-beton').innerText = urlParams.get('p_beton') || '0';
+            if(document.getElementById('txt-pkr-tanah-kerikil')) document.getElementById('txt-pkr-tanah-kerikil').innerText = urlParams.get('p_tanah_kerikil') || '0';
+        }
+
+        // SCRIPT MINI MAP FILTERING JALAN SEGMEN (ANTI-BENTROK)
+        // ========================================================
+        // 1. Inisialisasi Peta Mini Baru
+        var modePetaAktif = "kondisi"; // Mencatat mode peta yang sedang aktif
+        function dapatkanGayaSesuaiMode(feature) {
+            var props = feature.properties;
+            var warnaHasil = "#7f8c8d"; // Default abu-abu jika kosong
+
+            if (modePetaAktif === "kondisi") {
+                var kodeKondisi = (props.KONDISI || props.Kondisi || props.kondisi || '').toString().trim().toUpperCase();
+                if (kodeKondisi === 'B' || kodeKondisi === 'BAIK') warnaHasil = "#2ecc71";
+                else if (kodeKondisi === 'S' || kodeKondisi === 'SEDANG') warnaHasil = "#f1c40f";
+                else if (kodeKondisi === 'RR' || kodeKondisi === 'RUSAK RINGAN') warnaHasil = "#e67e22";
+                else if (kodeKondisi === 'RB' || kodeKondisi === 'RUSAK BERAT') warnaHasil = "#e74c3c";
+            } 
+            else if (modePetaAktif === "perkerasan") {
+                // JavaScript akan otomatis mengitari dan mencari nama kolom yang cocok di file jalan.json Anda
+                var kodePkr = (props.TIPE_KERAS || props.TIPE_PKR || props.Tipe_Keras || props.PERKERASAN || props.perkerasan || props.JENIS_PKR || props.jenis_pkr || props.pkr || '').toString().trim().toUpperCase();
+                    
+                if (kodePkr === 'A' || kodePkr === 'ASPAL') {
+                    warnaHasil = "#1a1a1a"; // Hitam Pekat (Aspal)
+                } else if (kodePkr === 'B' || kodePkr === 'BETON' || kodePkr === 'RIGID' || kodePkr === 'SEMEN') {
+                    warnaHasil = "#95a5a6"; // Abu-abu Semen (Beton)
+                } else if (kodePkr === 'K' || kodePkr === 'KERIKIL') {
+                    warnaHasil = "#e67e22"; // Oranye (Kerikil)
+                } else if (kodePkr === 'T' || kodePkr === 'TANAH') {
+                    warnaHasil = "#f39c12"; // Kuning Emas (Tanah)
+                } else {
+                    warnaHasil = "#7f8c8d"; // Tetap abu-abu jika baris data tersebut kosong/tidak terisi kode
+                }
+            }
+
+            return { color: warnaHasil, weight: 6, opacity: 0.9 };
+        }
+        
+        var miniMap = L.map('mini-map').setView([0.5071, 101.4478], 13); // Default Pekanbaru
+        var geojsonLayerUtama; // Wadah global pelindung layer jalan
+        var legendaMini;
+        window.gantiModePetaSakti = function(nilaiModeBaru) {
+            modePetaAktif = nilaiModeBaru;
+    
+            // Paksa ubah warna garis jalan secara real-time
+            if (typeof geojsonLayerUtama !== 'undefined' && geojsonLayerUtama) {
+            geojsonLayerUtama.setStyle(dapatkanGayaSesuaiMode); 
+            }
+    
+            // Paksa rakit ulang kotak keterangan legenda detik ini juga
+            if (typeof legendaMini !== 'undefined' && legendaMini && typeof miniMap !== 'undefined') {
+            legendaMini.remove(); 
+            legendaMini.addTo(miniMap); 
+            }
+        };
+        // 2. Tambahkan Basemap Satelit Google agar terlihat detail potongannya
+        L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            maxZoom: 20,
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+            attribution: '© Google Satellite'
+        }).addTo(miniMap);
+
+        // 3. Ambil data spasial jalan.json secara real-time
+        var statusKondisiTerpilih = "Belum Diketahui";
+        var warnaGarisTerpilih = "#7f8c8d"; // Default Abu-abu jika kosong
+        fetch(`garis/jalanpotong_${tahunAktif}.json`)
+            .then(response => response.json())
+            .then(geojsonData => {
+                // Menyaring hanya segmen yang memiliki nomor ruas yang sama dengan halaman ini
+                geojsonLayerUtama = L.geoJson(geojsonData, {
+                filter: function(feature) {
+                    var ruasAtribut = feature.properties.Kd_Inf || feature.properties.KD_INF || feature.properties.kd_inf || feature.properties.No_Ruas || '';
+                    return ruasAtribut === nomorRuas;
+                },
+                style: dapatkanGayaSesuaiMode,
+                // SUNTIKAN FITUR BARU: POP-UP SAAT GARIS DIKLIK
+                onEachFeature: function(feature, layer) {
+                    var props = feature.properties;
+
+                    // 1. Ambil semua atribut multi-format dari segmen potongan QGIS Anda
+                    var noRuas    = props.Kd_Inf || props.KD_INF || props.No_Ruas || '-';
+                    var namaRuas  = props.NAMA_RUAS || props.Nama_Ruas || props.nama_jalan || 'Tanpa Nama';
+                    var staAwal   = props.STA_AWAL || props.STA_Awal || props.sta_awal || '-';
+                    var staAkhir  = props.STA_AKHIR || props.STA_Akhir || props.sta_akhir || '-';
+                    var panjangM  = props.PANJANG_M || props.Panjang || props.panjang_m || props.PANJANG || '-'; 
+                    var lebarM    = props.LEBAR || props.Lebar || props.lebar || '-';
+                            
+                    // Deteksi kode status Kondisi (B, S, RR, RB)
+                    var kodeKondisi = (props.KONDISI || props.Kondisi || '').toString().trim().toUpperCase();
+                    var teksKondisi = "Data Kosong";
+                    if (kodeKondisi === 'B') teksKondisi = "Baik (B)";
+                    else if (kodeKondisi === 'S') teksKondisi = "Sedang (S)";
+                    else if (kodeKondisi === 'RR') teksKondisi = "Rusak Ringan (RR)";
+                    else if (kodeKondisi === 'RB') teksKondisi = "Rusak Berat (RB)";
+
+                    // Deteksi kode status Perkerasan (A, B, K, T)
+                    var kodePkr = (props.PERKERASAN || props.TIPE_KERAS || props.Tipe_Keras || '').toString().trim().toUpperCase();
+                    var teksPerkerasan = "Data Kosong";
+                    if (kodePkr === 'A' || kodePkr === 'ASPAL') teksPerkerasan = "Aspal (A)";
+                    else if (kodePkr === 'B' || kodePkr === 'BETON' || kodePkr === 'RIGID') teksPerkerasan = "Beton (B)";
+                    else if (kodePkr === 'K' || kodePkr === 'KERIKIL') teksPerkerasan = "Kerikil (K)";
+                    else if (kodePkr === 'T' || kodePkr === 'TANAH') teksPerkerasan = "Tanah (T)";
+
+                    // 2. Desain Kartu Pop-up Mini yang Rapi dan Rata Kanan (Sesuai Estetika WebGIS Anda)
+                    var isiPopupSegmen = `
+                        <div style="font-family:'Segoe UI',sans-serif; width:220px; font-size:12px; color:#333;">
+                            <div style="background:#2c3e50; color:white; padding:6px 10px; font-weight:600; font-size:12px; border-radius:4px 4px 0 0; margin:-14px -14px 10px -14px; text-align:center;">
+                                📋 Informasi Segmen Jalan
+                            </div>
+                            <table style="width:100%; border-collapse:collapse; line-height:1.8;">
+                                <tr style="border-bottom:1px solid #f1f1f1;"><td style="font-weight:600; color:#7f8c8d;">No Ruas</td><td style="text-align:right; font-weight:500;">${noRuas}</td></tr>
+                                <tr style="border-bottom:1px solid #f1f1f1;"><td style="font-weight:600; color:#7f8c8d;">Nama Ruas</td><td style="text-align:right; font-weight:500; font-size:11px;">${namaRuas}</td></tr>
+                                <tr style="border-bottom:1px solid #f1f1f1;"><td style="font-weight:600; color:#7f8c8d;">STA Awal</td><td style="text-align:right; font-weight:500;">${staAwal}</td></tr>
+                                <tr style="border-bottom:1px solid #f1f1f1;"><td style="font-weight:600; color:#7f8c8d;">STA Akhir</td><td style="text-align:right; font-weight:500;">${staAkhir}</td></tr>
+                                <tr style="border-bottom:1px solid #f1f1f1;"><td style="font-weight:600; color:#7f8c8d;">Panjang</td><td style="text-align:right; font-weight:500;">${panjangM} m</td></tr>
+                                <tr style="border-bottom:1px solid #f1f1f1;"><td style="font-weight:600; color:#7f8c8d;">Lebar</td><td style="text-align:right; font-weight:500;">${lebarM} m</td></tr>
+                                <tr style="border-bottom:1px solid #f1f1f1;"><td style="font-weight:600; color:#7f8c8d;">Kondisi</td><td style="text-align:right; font-weight:600; color:#e67e22;">${teksKondisi}</td></tr>
+                                <tr><td style="font-weight:600; color:#7f8c8d;">Tipe Keras</td><td style="text-align:right; font-weight:600; color:#2c3e50;">${teksPerkerasan}</td></tr>
+                            </table>
+                        </div>
+                    `;
+
+                    // Ikatan pop-up ke masing-masing segmen potongan garis jalan
+                    layer.bindPopup(isiPopupSegmen);
+
+                    // Efek interaktif: Garis akan sedikit menebal saat kursor menyentuhnya (Hover effect)
+                    layer.on({
+                        mouseover: function(e) {
+                            var layerAktif = e.target;
+                            layerAktif.setStyle({ weight: 9, opacity: 1 });
+                        },
+                        mouseout: function(e) {
+                            geojsonLayerUtama.resetStyle(e.target);
+                        }
+                    });
+                }
+                }).addTo(miniMap);
+
+                // 4. Otomatis mengarahkan kamera peta zoom-in langsung ke lokasi segmen jalan tersebut
+                if (geojsonLayerUtama.getBounds().isValid()) {
+                    miniMap.fitBounds(geojsonLayerUtama.getBounds());
+                    
+                }
+                if (coordAwal && coordAwal !== '-') {
+                    var latlngAwal = coordAwal.split(',');
+                    var latAwal = parseFloat(latlngAwal[0].trim());
+                    var lngAwal = parseFloat(latlngAwal[1].trim());
+
+                    // Buat ikon bulatan hijau bertuliskan Aw
+                    var iconAw = L.divIcon({
+                            className: 'custom-pin-marker pin-awal',
+                            html: 'Aw',
+                            iconSize:[24, 24],
+                            iconAnchor: [12, 12]
+                        });
+
+                        // Tanam pin penanda awal di peta mini
+                        L.marker([latAwal, lngAwal], { icon: iconAw })
+                         .addTo(miniMap)
+                         .bindPopup(`<b>🏁 Koordinat Awal Ruas</b><br>Lat: ${latAwal}<br>Lng: ${lngAwal}`);
+                }
+
+                if (coordAkhir && coordAkhir !== '-') {
+                    var latlngAkhir = coordAkhir.split(',');
+                    var latAkhir = parseFloat(latlngAkhir[0].trim());
+                    var lngAkhir = parseFloat(latlngAkhir[1].trim());
+
+                    // Buat ikon bulatan merah bertuliskan Ak
+                    var iconAk = L.divIcon({
+                            className: 'custom-pin-marker pin-akhir',
+                            html: 'Ak',
+                            iconSize:[24, 24],
+                            iconAnchor: [12, 12]
+                        });
+
+                        // Tanam pin penanda akhir di peta mini
+                        L.marker([latAkhir, lngAkhir], { icon: iconAk })
+                         .addTo(miniMap)
+                         .bindPopup(`<b>🛑 Koordinat Akhir Ruas</b><br>Lat: ${latAkhir}<br>Lng: ${lngAkhir}`);
+                }
+                
+                // ========================================================
+                // 1. FITUR LEGENDA WARNA PETA MINI (KONTROL PANEL BAWAH)
+                // ========================================================
+                legendaMini = L.control({ position: 'bottomright' });
+
+                legendaMini.onAdd = function (map) {
+                    var div = L.DomUtil.create('div', 'mini-map-legend');
+                    var htmlKonten = `
+                        <div style="border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 8px; font-size:11px; text-align:center;">
+                            <b style="display:block; margin-bottom:5px; color:#1e293b;">🛠️ PILIH MODE PETA</b>
+                            <label style="cursor:pointer; margin-right:5px; font-weight:${modePetaAktif==='kondisi'?'bold':'normal'}; color:#000;"><input type="radio" name="switchMode" value="kondisi" ${modePetaAktif==='kondisi'?'checked':''} onchange="window.gantiModePetaSakti(this.value)"> Kondisi</label>
+                            <label style="cursor:pointer; font-weight:${modePetaAktif==='perkerasan'?'bold':'normal'}; color:#000;"><input type="radio" name="switchMode" value="perkerasan" ${modePetaAktif==='perkerasan'?'checked':''} onchange="window.gantiModePetaSakti(this.value)"> Perkerasan</label>
+                        </div>
+                    `;
+
+                    // Mencetak daftar warna secara dinamis sesuai pilihan mode yang aktif
+                    if (modePetaAktif === "kondisi") {
+                        htmlKonten += `
+                            <div style="font-weight:bold; font-size:10px; color:#64748b; margin-bottom:4px; text-align:center;">LEGEND: KONDISI</div>
+                            <div class="legend-item" style="font-weight:${statusKondisiTerpilih==='Baik (B)'?'700':'normal'}; color:#000;"><div class="legend-color-line" style="background-color:#2ecc71;"></div><span>B (Baik)</span></div>
+                            <div class="legend-item" style="font-weight:${statusKondisiTerpilih==='Sedang (S)'?'700':'normal'}; color:#000;"><div class="legend-color-line" style="background-color:#f1c40f;"></div><span>S (Sedang)</span></div>
+                            <div class="legend-item" style="font-weight:${statusKondisiTerpilih==='Rusak Ringan (RR)'?'700':'normal'}; color:#000;"><div class="legend-color-line" style="background-color:#e67e22;"></div><span>RR (Rusak Ringan)</span></div>
+                            <div class="legend-item" style="font-weight:${statusKondisiTerpilih==='Rusak Berat (RB)'?'700':'normal'}; color:#000;"><div class="legend-color-line" style="background-color:#e74c3c;"></div><span>RB (Rusak Berat)</span></div>
+                        `;
+                    } else {
+                        htmlKonten += `
+                            <div style="font-weight:bold; font-size:10px; color:#64748b; margin-bottom:4px; text-align:center;">LEGEND: PERKERASAN</div>
+                            <div class="legend-item" style="color:#000;"><div class="legend-color-line" style="background-color:#2c3e50;"></div><span>A (Aspal)</span></div>
+                            <div class="legend-item" style="color:#000;"><div class="legend-color-line" style="background-color:#95a5a6;"></div><span>B (Beton)</span></div>
+                            <div class="legend-item" style="color:#000;"><div class="legend-color-line" style="background-color:#e67e22;"></div><span>K (Kerikil)</span></div>
+                            <div class="legend-item" style="color:#000;"><div class="legend-color-line" style="background-color:#f39c12;"></div><span>T (Tanah)</span></div>
+                        `;
+                    }
+
+                    div.innerHTML = htmlKonten;
+                    return div;
+                };
+
+                legendaMini.addTo(miniMap);
+            })
+            .catch(err => console.error("Gagal memuat peta dinamis:", err));
+        // MENANGKAP VARIABEL TAHUN DINAMIS SECARA AKURAT
+        //let tahunAktif = urlParams.get('tahun') || localStorage.getItem('tahun_terpilih_webgis') || "2025";
+        
+        if (document.getElementById('detail-filter-tahun')) {
+            document.getElementById('detail-filter-tahun').value = tahunAktif;
+        }
+        window.muatUlangProfilJalanTahun();   
+    }; // <-- INI BATAS PENUTUP FUNGSI WINDOW.ONLOAD ANDA YANG LAMA
+
+    // =======================================================================
+    // DI SINI TEMPAT MENARUH KODE LANGKAH 3 YANG BARU (DI LUAR WINDOW.ONLOAD)
+    // =======================================================================
+    window.muatUlangProfilJalanTahun = function() {
+        const tahunAktif = document.getElementById('detail-filter-tahun').value;
+        localStorage.setItem('tahun_terpilih_webgis', tahunAktif);
+
+        // Paksa ubah teks judul kolom tabel kartu kanan-kiri Anda secara dinamis
+        if(document.getElementById('label-tahun-kondisi')) document.getElementById('label-tahun-kondisi').innerText = tahunAktif;
+        if(document.getElementById('label-tahun-perkerasan')) document.getElementById('label-tahun-perkerasan').innerText = tahunAktif;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const nomorRuasTarget = (urlParams.get('ruas') || '').toUpperCase().trim();
+        const urlJalanPotongTahun = `garis/jalanpotong_${tahunAktif}.json`;
+
+        fetch(urlJalanPotongTahun)
+            .then(res => res.json())
+            .then(dataPotong => {
+                let b = 0, s = 0, rr = 0, rb = 0;
+                let asp = 0, bet = 0, ker = 0, tan = 0;
+
+                dataPotong.features.forEach(feat => {
+                    const props = feat.properties;
+                    const noRuas = (props.Kd_Inf || props.KD_INF || props.No_Ruas || '').toString().trim().toUpperCase();
+                    const pjgKm = parseFloat(props.PANJANG || props.Panjang || props.panjang || props.PANJANG_M || 0) / 1000;
+
+                    if (noRuas === nomorRuasTarget) {
+                        const knd = (props.KONDISI || props.Kondisi || '').toString().trim().toUpperCase();
+                        const pkr = (props.PERKERASAN || props.TIPE_KERAS || props.Tipe_Keras || '').toString().trim().toUpperCase();
+
+                        if (knd === 'B' || knd === 'BAIK') b += pjgKm;
+                        else if (knd === 'S' || knd === 'SEDANG') s += pjgKm;
+                        else if (knd === 'RR' || knd === 'RUSAK RINGAN') rr += pjgKm;
+                        else if (knd === 'RB' || knd === 'RUSAK BERAT') rb += pjgKm;
+
+                        if (pkr === 'A' || pkr === 'ASPAL') asp += pjgKm;
+                        else if (pkr === 'B' || pkr === 'BETON' || pkr === 'RIGID') bet += pjgKm;
+                        else if (pkr === 'K' || pkr === 'KERIKIL') ker += pjgKm;
+                        else if (pkr === 'T' || pkr === 'TANAH') tan += pjgKm;
+                    }
+                });
+
+                const grandTotalPjgSegmen = b + s + rr + rb;
+                const hitungPersen = (part, total) => (total <= 0 || part <= 0) ? 0 : Math.round((part / total) * 100);
+
+                // SUNTIKKAN NILAI BARU KE TABEL (Pastikan ID ini cocok dengan ID elemen kolom di HTML Anda)
+                if(document.getElementById('txt-kondisi-baik')) document.getElementById('txt-kondisi-baik').innerText = b.toFixed(3);
+                if(document.getElementById('txt-kondisi-sedang')) document.getElementById('txt-kondisi-sedang').innerText = s.toFixed(3);
+                if(document.getElementById('txt-kondisi-ringan')) document.getElementById('txt-kondisi-ringan').innerText = rr.toFixed(3);
+                if(document.getElementById('txt-kondisi-berat')) document.getElementById('txt-kondisi-berat').innerText = rb.toFixed(3);
+
+                if(document.getElementById('txt-pkr-aspal')) document.getElementById('txt-pkr-aspal').innerText = hitungPersen(asp, grandTotalPjgSegmen);
+                if(document.getElementById('txt-pkr-beton')) document.getElementById('txt-pkr-beton').innerText = hitungPersen(bet, grandTotalPjgSegmen);
+                if(document.getElementById('txt-pkr-tanah-kerikil')) document.getElementById('txt-pkr-tanah-kerikil').innerText = hitungPersen((ker+tan), grandTotalPjgSegmen);
+            
+                // =======================================================================
+                // KUNCI EMAS: Jalankan fungsi bawaan asli peta mini Anda untuk menggambar ulang garis
+                // =======================================================================
+                // (Memicu ulang fungsi penggambaran agar garis peta tidak hilang saat ganti tahun)
+                if (typeof window.perbaruiGarisPetaMiniDinamis === 'function') {
+                    window.perbaruiGarisPetaMiniDinamis(tahunAktif);
+                } else if (typeof perbaruiPetaDetail === 'function') {
+                    perbaruiPetaDetail(tahunAktif);
+                }
+
+            })
+            .catch(err => console.error("Gagal menyedot data tahunan detail:", err));
+    };
+    
+    window.gantiTahunDetailReload = function() {
+        // A. Ambil nilai tahun terbaru yang diklik oleh pengguna di dropdown
+        const tahunAktif = document.getElementById('detail-filter-tahun').value;
+
+        // B. Kunci ke dalam memori agar saat kembali ke halaman lapor tetap terjaga tahunnya
+        localStorage.setItem('tahun_terpilih_webgis', tahunAktif);
+
+        // C. Bongkar URL parameter halaman detail saat ini (?nama=...&ruas=...)
+        const urlSekarang = new URL(window.location.href);
+        
+        // D. Suntikkan atau perbarui parameter tahun secara dinamis ke dalam URL
+        urlSekarang.searchParams.set('tahun', tahunAktif);
+
+        // E. Eksekusi refresh halaman secara instan menimpa tab yang sama!
+        window.location.href = urlSekarang.toString();
+    };
+</script>
+</body>
+</html>

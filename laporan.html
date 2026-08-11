@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Data Dasar Prasarana Jalan</title>
+    <!-- Memasang Bootstrap kustom agar tampilan halaman rapi jika ada navbar -->
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f8fafc;
+            padding-bottom: 50px;
+        }
+        .container-laporan {
+            max-width: 98%;
+            margin: 0 auto;
+            padding: 20px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .table-responsive-custom {
+            overflow: auto;
+            /* KUNCI 1: Membatasi tinggi wadah tabel agar mentok di dalam layar */
+            max-height: 520px; 
+            overflow-y: auto;  /* Mengaktifkan gulir vertikal otomatis khusus isi data */
+            background:#ffffff!important;
+            padding: 0px 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+            margin-top: 15px;
+        }
+        .table-laporan {
+            width: 100%;
+            border-collapse: collapse !important;
+            font-size: 11px;
+            text-align: center;
+        }
+        /* KUNCI 2: Membekukan seluruh baris judul agar tidak ikut tergulung ke atas */
+                /* ========================================================
+           PERBAIKAN MUTLAK: MENGHILANGKAN CELAH PUTIH BOCOR SAAT DI-SCROLL
+           ======================================================== */
+        /* Setel ukuran padding & teks di judul agar seragam, tidak melebar berantakan */
+        .table-laporan thead {
+            position: sticky !important;
+            top: 0;
+            z-index: 999; /* Angka z-index tinggi agar berada mutlak di atas baris data jalan */
+        }
+
+        /* Memastikan warna latar belakang hijau dan abu-abu tetap solid, tidak transparan */
+        .wrapper-head-tetap {
+            background: white;
+            padding: 20px 20px 0 20px;
+            border-radius: 8px 8px 0 0;
+            border: 1px solid #e2e8f0;
+            border-bottom: none;
+            margin-top: 15px;
+            overflow-x: auto; /* Tetap aman jika layar menyempit horizontal */
+        }
+
+        /* Wadah Khusus Tabel Bawah (Isi Data): Hanya bagian ini yang bisa di-scroll naik-turun */
+        .wrapper-body-gulir {
+            max-height: 400px; /* Batas ketinggian gulir isi data jalan */
+            overflow-y: auto;
+            overflow-x: auto;
+            background: white;
+            padding: 0 5px 20px 20px;
+            border-radius: 0 0 8px 8px;
+            border: 1px solid #e2e8f0;
+            border-top: none;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+        }
+
+        /* Memastikan lebar kolom tabel atas & tabel bawah sejajar lurus pas dan seimbang */
+        .table-laporan {
+            width: 100%;
+            border-collapse: collapse !important;
+            font-size: 11px;
+            text-align: center;
+            table-layout: fixed; /* KUNCI UTAMA: Lebar kolom dikunci mati agar sejajar atas-bawah */
+        }
+
+        /* Pengunci warna solid & garis tepi kepala tabel hijau */
+        .table-laporan th {
+            background-color: #bbf7d0 !important;
+            border: 1px solid #86efac !important;
+            padding: 6px 2px !important;
+            color: #14532d !important;
+            font-weight: bold;
+        }
+
+        /* Aturan garis pembatas sel data jalan di tabel bawah */
+        .table-laporan td {
+            border: 1px solid #e2e8f0 !important;
+            padding: 8px 4px !important;
+        }
+    </style>
+</head>
+<body>
+<!-- ========================================================
+   HEADER NAVIGATION BAR PREMIUM (SINKRON DENGAN BERANDA)
+   ======================================================== -->
+<nav class="navbar navbar-expand-lg navbar-dark" style="background-color: rgba(30, 41, 59, 0.95); padding: 15px 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-bottom: 2px solid #16a085;">
+    <div class="container-fluid" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+        
+        <!-- BAGIAN KIRI: LOGO PEMKOT PEKANBARU & JUDUL PORTAL -->
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <!-- Mengambil logo Pemkot Pekanbaru yang ada di folder proyek Anda -->
+            <img src="logo-pku.png" alt="Logo" style="height: 40px; margin-right: 20px;">
+            <div>
+                <h1 style="margin: 0; font-size: 16px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px; text-transform: uppercase;">Webgis Jalan & Jembatan</h1>
+                <p style="margin: 0; font-size: 11px; font-weight: 600; color: #cbd5e1; text-transform: uppercase;">Kota Pekanbaru</p>
+            </div>
+        </div>
+
+        <!-- BAGIAN KANAN: BARIS MENU NAVIGASI INTERAKTIF -->
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <style>
+                .nav-item-custom {
+                    color: #e2e8f0 !important;
+                    text-decoration: none !important;
+                    font-size: 13px !important;
+                    font-weight: 600 !important;
+                    text-transform: capitalize;
+                    transition: all 0.2s ease-in-out;
+                    padding: 5px 8px;
+                }
+                .nav-item-custom:hover {
+                    color: #1abc9c !important; /* Efek menyala hijau toska saat disorot */
+                }
+                .nav-item-active {
+                    color: #ffffff !important;
+                    font-weight: 700 !important;
+                    border-bottom: 2px solid #ffffff; /* Garis bawah penanda halaman aktif */
+                }
+            </style>
+            <!-- Alamat tautan disesuaikan dengan file yang ada di folder Laragon Anda -->
+            <a href="beranda.html" class="nav-item-custom">Home</a>
+            <a href="peraturan.html" class="nav-item-custom">Peraturan</a>
+            <!-- Menu Lapor menyala aktif karena kita sedang berada di halaman laporan -->
+            <a href="laporan.html" class="nav-item-custom nav-item-active">Lapor</a>
+            <a href="peta.html" class="nav-item-custom">Peta</a>
+            <a href="daftar_jalan.html" class="nav-item-custom">Jalan</a>
+            <a href="jembatan.html" class="nav-item-custom">Jembatan</a>
+            <a href="grafik.html" class="nav-item-custom">Grafik</a>
+            <a href="kecamatan.html" class="nav-item-custom">Kecamatan</a>
+        </div>
+
+    </div>
+</nav>
+<div class="container-laporan">
+    
+    <!-- KOP JUDUL LAPORAN -->
+    <!-- ========================================================
+       KOP ATAS: INFORMASI WILAYAH (KIRI) & TABEL REKAPITULASI TOTAL (KANAN)
+       ======================================================== -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; margin-top: 15px; margin-bottom: 25px; padding: 0 15px; flex-wrap: wrap;">
+       
+        <!-- BLOK KIRI: JUDUL & INFORMASI WILAYAH -->
+        <div style="flex: 1; min-width: 300px;">
+            <h2 style="margin: 0 0 15px 0; color: #2c3e50; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;">Data Dasar Prasarana Jalan</h2>
+            <table style="font-size: 13px; font-weight: bold; color: #475569; text-align: left; line-height: 1.6;">
+                <tr><td style="padding-right: 15px;">PROVINSI</td><td>: RIAU</td></tr>
+                <tr><td style="padding-right: 15px;">KABUPATEN / KOTA</td><td>: KOTA PEKANBARU</td></tr>
+                <tr><td style="padding-right: 15px;">TAHUN</td><td>: <span id="keterangan-tahun-kop">2025</span></td></tr>
+
+            </table>
+        </div>
+
+        <!-- BLOK KANAN: TABEL REKAPITULASI TOTAL (AKURAT & OTOMATIS) -->
+        <div style="flex: 1.5; min-width: 550px; background: #ffffff; padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+            <!-- Baris Total Panjang Jalan Utama -->
+            <div style="display: flex; justify-content: space-between; background: #f1f5f9; padding: 6px 10px; font-size: 11px; font-weight: bold; border: 1px solid #cbd5e1; border-bottom: none; border-radius: 4px 4px 0 0;">
+                <span>TOTAL PANJANG RUAS JALAN (Berdasarkan SK Walikota)</span>
+                <span><span id="rekap-total-panjang">0.000</span> km</span>
+            </div>
+            
+            <!-- Struktur Tabel Rekap Utama -->
+            <table style="width: 100%; border-collapse: collapse; font-size: 10px; text-align: center; border: 1px solid #cbd5e1;">
+                <thead>
+                    <tr style="background: #cbd5e1; color: #1e293b; font-weight: bold;">
+                        <th style="border: 1px solid #cbd5e1; padding: 4px; width: 20%;">KONDISI</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 4px; width: 18%;">PANJANG (km)</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 4px; width: 12%;">PERSEN</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 4px; width: 22%;">TIPE PERKERASAN</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 4px; width: 18%;">PANJANG (km)</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 4px; width: 10%;">PERSEN</th>
+                    </tr>
+                </thead>
+                <tbody style="font-weight: 500; color: #334155;">
+                    <tr>
+                        <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background:#f8fafc;">BAIK</td>
+                        <td id="rekap-k-baik" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right;">0.000</td>
+                        <td id="rekap-p-baik" style="border: 1px solid #cbd5e1; padding: 4px; font-weight:bold;">0.0%</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background:#f8fafc;">ASPAL (AC, HRS, ATB)</td>
+                        <td id="rekap-pkr-aspal" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right;">0.000</td>
+                        <td id="rekap-ppkr-aspal" style="border: 1px solid #cbd5e1; padding: 4px; font-weight:bold;">0.0%</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background:#f8fafc;">SEDANG</td>
+                        <td id="rekap-k-sedang" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right;">0.000</td>
+                        <td id="rekap-p-sedang" style="border: 1px solid #cbd5e1; padding: 4px; font-weight:bold;">0.0%</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background:#f8fafc;">PERKERASAN BETON</td>
+                        <td id="rekap-pkr-beton" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right;">0.000</td>
+                        <td id="rekap-ppkr-beton" style="border: 1px solid #cbd5e1; padding: 4px; font-weight:bold;">0.0%</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background:#f8fafc;">RUSAK RINGAN</td>
+                        <td id="rekap-k-ringan" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right;">0.000</td>
+                        <td id="rekap-p-ringan" style="border: 1px solid #cbd5e1; padding: 4px; font-weight:bold;">0.0%</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background:#f8fafc;">TELFORD/KERIKIL/URPIL</td>
+                        <td id="rekap-pkr-kerikil" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right;">0.000</td>
+                        <td id="rekap-ppkr-kerikil" style="border: 1px solid #cbd5e1; padding: 4px; font-weight:bold;">0.0%</td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background:#f8fafc;">RUSAK BERAT</td>
+                        <td id="rekap-k-berat" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right;">0.000</td>
+                        <td id="rekap-p-berat" style="border: 1px solid #cbd5e1; padding: 4px; font-weight:bold;">0.0%</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background:#f8fafc;">TANAH/BELUM TEMBUS</td>
+                        <td id="rekap-pkr-tanah" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right;">0.000</td>
+                        <td id="rekap-ppkr-tanah" style="border: 1px solid #cbd5e1; padding: 4px; font-weight:bold;">0.0%</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Sub Tabel Tingkat Kemantapan (Kondisi Mantap & Tidak Mantap) -->
+            <table style="width: 50%; border-collapse: collapse; font-size: 10px; text-align: center; margin-top: 8px; border: 1px solid #cbd5e1;">
+                <tr style="border-bottom: 1px solid #cbd5e1;">
+                    <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background: #e2e8f0; font-weight: bold; width: 40%;">KONDISI MANTAP</td>
+                    <td id="rekap-total-mantap" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right; font-weight: 600;">0.000</td>
+                    <td id="rekap-persen-mantap" style="border: 1px solid #cbd5e1; padding: 4px; font-weight: bold; width: 24%; color: #16a34a;">0.0%</td>
+                </tr>
+                <tr>
+                    <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: left; background: #e2e8f0; font-weight: bold;">KONDISI TIDAK MANTAP</td>
+                    <td id="rekap-total-tmantap" style="border: 1px solid #cbd5e1; padding: 4px; text-align: right; font-weight: 600;">0.000</td>
+                    <td id="rekap-persen-tmantap" style="border: 1px solid #cbd5e1; padding: 4px; font-weight: bold; color: #dc2626;">0.0%</td>
+                </tr>
+            </table>
+        </div>
+
+    </div>
+
+        <!-- ========================================================
+       FITUR ANALISIS INTERAKTIF: LIVE SEARCH & FILTER KECAMATAN DINAMIS
+       ======================================================== -->
+    <div style="margin-top: 10px; margin-bottom: 15px; padding: 0 15px; display: flex; gap: 15px; flex-wrap: wrap;">
+        
+        <!-- 1. MENU DROPDOWN PILIHAN TAHUN DINAMIS (KUNCI UTAMA DATA MULTI-YEAR) -->
+        <div style="display: flex; align-items: center; gap: 10px; background: #ffffff; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; width: 180px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
+            <span style="font-size: 14px;">📅</span>
+            <!-- Saat menu tahun diubah, fungsi JavaScript muatUlangDataLaporanTahun() akan dipicu -->
+            <select id="filter-tahun" onchange="window.muatUlangDataLaporanTahun()" style="width: 100%; border: none; background: transparent; font-size: 12px; font-weight: 700; color: #1e293b; outline: none; cursor: pointer;">
+                
+            </select>
+        </div>
+        <!-- 1. KOTAK PENCARIAN NAMA JALAN / NO RUAS -->
+        <div style="display: flex; align-items: center; gap: 10px; background: #ffffff; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; width: 300px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
+            <span style="font-size: 14px;">🔍</span>
+            <input type="text" id="input-cari-laporan" oninput="window.jalankanFilterCariLaporanDebounce()" placeholder="Cari nama jalan atau nomor ruas..." style="width: 100%; border: none; background: transparent; font-size: 12px; font-weight: 600; color: #334155; outline: none;">
+        </div>
+
+        <!-- 2. DROPDOWN FILTER KECAMATAN DINAMIS (MENGUNCI REKAP KANAN ATAS) -->
+        <div style="display: flex; align-items: center; gap: 10px; background: #ffffff; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; width: 250px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
+            <span style="font-size: 14px;">📍</span>
+            <select id="filter-kecamatan" onchange="window.jalankanFilterKecamatanDanRekapDinamis()" style="width: 100%; border: none; background: transparent; font-size: 12px; font-weight: 600; color: #334155; outline: none; cursor: pointer;">
+                <option value="">-- Semua Kecamatan --</option>
+                <option value="BUKIT RAYA">Bukit Raya</option>
+                <option value="LIMAPULUH">Limapuluh</option>
+                <option value="MARPOYAN DAMAI">Marpoyan Damai</option>
+                <option value="PAYUNG SEKAKI">Payung Sekaki</option>
+                <option value="PEKANBARU KOTA">Pekanbaru Kota</option>
+                <option value="RUMBAI">Rumbai</option>
+                <option value="RUMBAI BARAT">Rumbai Barat</option>
+                <option value="RUMBAI TIMUR">Rumbai Timur</option>
+                <option value="SAIL">Sail</option>
+                <option value="SENAPELAN">Senapelan</option>
+                <option value="SUKAJADI">Sukajadi</option>
+                <option value="TUAH MADANI">Tuah Madani</option>
+                <option value="TENAYAN RAYA">Tenayan Raya</option>
+                <option value="KULIM">Kulim</option>
+                <option value="BINAWIDYA">Binawidya</option>
+            </select>
+        </div>
+
+    </div>
+
+
+    <!-- WRAPPER TABEL AGAR BISA DI-SCROLL JIKA LAYAR KECIL -->
+    <div class="wrapper-head-tetap">
+        <table class="table-laporan">
+            <!-- Setel Lebar Persen (%) Kolom di bawah ini agar Tabel Atas & Bawah Lurus Sejajar Sekatnya -->
+            <colgroup>
+                <col style="width: 3%;"><col style="width: 7%;"><col style="width: 12%;"><col style="width: 10%;"><col style="width: 6%;"><col style="width: 5%;">
+                <col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;">
+                <col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;">
+            </colgroup>
+            <thead>
+                <tr style="background-color: #bbf7d0;">
+                    <th rowspan="3">No</th><th rowspan="3">Nomor Ruas</th><th rowspan="3">Nama Ruas</th><th rowspan="3">Kecamatan yang dilalui</th><th rowspan="3">Panjang Ruas (km)</th><th rowspan="3">Lebar Ruas (M)</th>
+                    <th colspan="8">Panjang Tiap Jenis Permukaan (%)</th><th colspan="8">Panjang Tiap Kondisi</th>
+                </tr>
+                <tr style="background-color: #bbf7d0;">
+                    <th colspan="2">Aspal/Penetrasi</th><th colspan="2">Rigid/Beton</th><th colspan="2">Telford/Kerikil</th><th colspan="2">Tanah</th>
+                    <th colspan="2">Baik</th><th colspan="2">Sedang</th><th colspan="2">Rusak Ringan</th><th colspan="2">Rusak Berat</th>
+                </tr>
+                <tr style="background-color: #dcfce7;">
+                    <th>km</th><th>%</th><th>km</th><th>%</th><th>km</th><th>%</th><th>km</th><th>%</th>
+                    <th>km</th><th>%</th><th>km</th><th>%</th><th>km</th><th>%</th><th>km</th><th>%</th>
+                </tr>
+                <tr style="background-color: #f1f5f9; color: #475569; font-size: 10px; font-weight: bold;">
+                    <!-- Baris Nomor Indeks 1-22 diubah ke th abu-abu solid -->
+                    <th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">1</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">2</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">3</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">4</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">5</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">6</th>
+                    <th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">7</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">8</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">9</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">10</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">11</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">12</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">13</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">14</th>
+                    <th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">15</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">16</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">17</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">18</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">19</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">20</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">21</th><th style="background:#f1f5f9!important; border-color:#cbd5e1!important;">22</th>
+                </tr>
+            </thead>
+        </table>
+    </div>
+
+    <!-- ========================================================
+       TABEL KEDUA (BAWAH): WADAH GULIR KHUSUS ISI DATA DATA JALAN (DAPAT DI-SCROLL)
+       ======================================================== -->
+    <div class="wrapper-body-gulir">
+        <table class="table-laporan" style="border-top: none;">
+            <!-- Mengunci ukuran lebar kolom bawah agar sinkron lurus tegak dengan tabel atas -->
+            <colgroup>
+                <col style="width: 3%;"><col style="width: 7%;"><col style="width: 12%;"><col style="width: 10%;"><col style="width: 6%;"><col style="width: 5%;">
+                <col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;">
+                <col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;"><col style="width: 4%;"><col style="width: 3%;">
+            </colgroup>
+            
+            <!-- JavaScript Anda otomatis akan menyuntikkan baris data kesini tanpa merusak judul atas -->
+            <tbody id="badan-tabel-laporan">
+                <!-- Data json meluncur aman disini -->
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+        // ========================================================
+    // ENGINE MULTI-TAHUN: MEMUAT DATABASE SECARA DINAMIS (GARIS FOLDER)
+    // ========================================================
+    window.muatUlangDataLaporanTahun = function() {
+        // 1. Ambil nilai tahun yang sedang aktif dipilih dari dropdown HTML
+        const tahunTerpilih = document.getElementById('filter-tahun').value;
+        localStorage.setItem('tahun_terpilih_webgis', tahunTerpilih);
+                // ========================================================
+        // LIVE REFRESH: PAKSA TEKS KOP TAHUN IKUT BERUBAH SECARA DINAMIS
+        // ========================================================
+        document.getElementById('keterangan-tahun-kop').innerText = tahunTerpilih;
+
+
+        // 2. Rakit alamat file JSON secara dinamis sesuai sub-folder 'garis/' Anda
+        const urlJalanUtama  = `garis/jalan_${tahunTerpilih}.json`;
+        const urlJalanPotong = `garis/jalanpotong_${tahunTerpilih}.json`;
+
+        const tbody = document.getElementById('badan-tabel-laporan');
+        tbody.innerHTML = '<tr><td colspan="22" style="text-align:center; padding:20px; font-weight:bold; color:#64748b;">🔄 Sedang memuat data tahun ' + tahunTerpilih + '...</td></tr>';
+
+        // 3. Eksekusi penyerapan dua file JSON tahunan secara bersamaan
+        Promise.all([
+            fetch(urlJalanUtama).then(res => {
+                if (!res.ok) throw new Error();
+                return res.json();
+            }),
+            fetch(urlJalanPotong).then(res => {
+                if (!res.ok) throw new Error();
+                return res.json();
+            })
+        ])
+        .then(([dataJalan, dataPotong]) => {
+            tbody.innerHTML = ''; // Bersihkan tulisan loading setelah file sukses terserap
+            
+            const rekapPotongan = {};
+
+            // Bedah file potongan tahunan (Konversi Meter ke KM murni)
+            dataPotong.features.forEach(feat => {
+                const props = feat.properties;
+                const noRuas = (props.Kd_Inf || props.KD_INF || props.No_Ruas || '').toString().trim().toUpperCase();
+                const pjgSegmen = parseFloat(props.PANJANG || props.Panjang || props.panjang || props.PANJANG_M || 0) / 1000;
+
+                const knd = (props.KONDISI || props.Kondisi || '').toString().trim().toUpperCase();
+                const pkr = (props.PERKERASAN || props.TIPE_KERAS || props.Tipe_Keras || '').toString().trim().toUpperCase();
+
+                if (noRuas) {
+                    if (!rekapPotongan[noRuas]) {
+                        rekapPotongan[noRuas] = { baik: 0, sedang: 0, ringan: 0, berat: 0, aspal: 0, beton: 0, kerikil: 0, tanah: 0 };
+                    }
+                    if (knd === 'B' || knd === 'BAIK') rekapPotongan[noRuas].baik += pjgSegmen;
+                    else if (knd === 'S' || knd === 'SEDANG') rekapPotongan[noRuas].sedang += pjgSegmen;
+                    else if (knd === 'RR' || knd === 'RUSAK RINGAN') rekapPotongan[noRuas].ringan += pjgSegmen;
+                    else if (knd === 'RB' || knd === 'RUSAK BERAT') rekapPotongan[noRuas].berat += pjgSegmen;
+
+                    if (pkr === 'A' || pkr === 'ASPAL') rekapPotongan[noRuas].aspal += pjgSegmen;
+                    else if (pkr === 'B' || pkr === 'BETON' || pkr === 'RIGID') rekapPotongan[noRuas].beton += pjgSegmen;
+                    else if (pkr === 'K' || pkr === 'KERIKIL') rekapPotongan[noRuas].kerikil += pjgSegmen;
+                    else if (pkr === 'T' || pkr === 'TANAH') rekapPotongan[noRuas].tanah += pjgSegmen;
+                }
+            });
+
+            // 4. Mulai mencetak baris tabel data jalan utama tahunan
+            let counter = 1;
+            dataJalan.features.forEach(feat => {
+                const props = feat.properties;
+                const noRuas    = (props.Kd_Inf || props.KD_INF || props.No_Ruas || '-').toString().trim().toUpperCase();
+                const namaRuas  = props.NM_RUAS || props.Nm_Ruas || 'Tanpa Nama';
+                const kecamatan = props.KECAMATAN || props.Kecamatan || '-';
+                
+                const panjangTotal = parseFloat(props.PANJANG || props.Panjang || 0);
+                const lebarRuas    = parseFloat(props.LBR_KERAS|| props.Lbr_Keras || 0);
+
+                const dataPtg = rekapPotongan[noRuas] || { baik: 0, sedang: 0, ringan: 0, berat: 0, aspal: 0, beton: 0, kerikil: 0, tanah: 0 };
+
+                const hitungPersen = (part, total) => (total <= 0 || part <= 0) ? "0.0" : ((part / total) * 100).toFixed(1);
+
+                const tr = document.createElement('tr');
+                tr.style.color = '#334155';
+                tr.style.fontWeight = '500';
+                tr.style.cursor = 'pointer';
+                tr.title = `Klik untuk melihat profil detail jalan ${namaRuas} (${tahunTerpilih})`;
+                
+                tr.innerHTML = `
+                    <td style="border: 1px solid #e2e8f0; padding: 6px;">${counter++}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight: 600;">${noRuas}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; text-align: left; font-weight: 600;">${namaRuas}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; text-align: left;">${kecamatan}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px;">${panjangTotal.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px;">${lebarRuas.toFixed(1)}</td>
+                    
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; background:#f8fafc;">${dataPtg.aspal.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight:bold;">${hitungPersen(dataPtg.aspal, panjangTotal)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; background:#f8fafc;">${dataPtg.beton.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight:bold;">${hitungPersen(dataPtg.beton, panjangTotal)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; background:#f8fafc;">${dataPtg.kerikil.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight:bold;">${hitungPersen(dataPtg.kerikil, panjangTotal)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; background:#f8fafc;">${dataPtg.tanah.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight:bold;">${hitungPersen(dataPtg.tanah, panjangTotal)}</td>
+                    
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; background:#f0fdf4;">${dataPtg.baik.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight:bold; color:#16a34a;">${hitungPersen(dataPtg.baik, panjangTotal)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; background:#fefce8;">${dataPtg.sedang.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight:bold; color:#ca8a04;">${hitungPersen(dataPtg.sedang, panjangTotal)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; background:#fff7ed;">${dataPtg.ringan.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight:bold; color:#ea580c;">${hitungPersen(dataPtg.ringan, panjangTotal)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; background:#fef2f2;">${dataPtg.berat.toFixed(3)}</td>
+                    <td style="border: 1px solid #e2e8f0; padding: 6px; font-weight:bold; color:#dc2626;">${hitungPersen(dataPtg.berat, panjangTotal)}</td>
+                `;
+
+                // INTERAKTIF: MEMBUAT SETIAP BARIS TABEL BISA DIKLIK KE DETAIL_JALAN
+                // ========================================================
+                // Memberikan efek visual kursor tangan menunjuk saat baris jalan disorot
+                tr.style.cursor = 'pointer';
+                tr.title = 'Klik untuk melihat profil detail jalan ' + namaRuas;
+
+                // Efek animasi hover: baris akan berubah warna latar sedikit abu-abu terang saat disentuh kursor
+                tr.addEventListener('mouseover', function() { tr.style.backgroundColor = '#f1f5f9'; });
+                tr.addEventListener('mouseout', function() { tr.style.backgroundColor = '#ffffff'; });
+                tr.addEventListener('click', function() {
+                    const xAw = props.KOORD_X_AW || props.Koord_X_Aw || '';
+                    const yAw = props.KOORD_Y_AWAL || props.Koord_Y_Aw || '';
+                    const xAk = props.Koord_X_Ak || props.X_Akhir || props.x_akhir || props.KOORD_X_AK || '';
+                    const yAk = props.Koord_Y_Ak || props.Y_Akhir || props.y_akhir || props.KOORD_Y_AK || '';
+                    const coordAwal  = (yAw && xAw) ? yAw + ', ' + xAw : '-';
+                    const coordAkhir = (yAk && xAk) ? yAk + ', ' + xAk : '-';
+                    // Merakit URL dinamis lengkap menuju halaman profil detail_jalan.html
+                    const urlDetail = "detail_jalan.html?nama=" + encodeURIComponent(namaRuas) + 
+                                     "&ruas=" + encodeURIComponent(noRuas) + 
+                                     "&kecamatan=" + encodeURIComponent(kecamatan) + 
+                                     "&lebar=" + encodeURIComponent(lebarRuas) + 
+                                     "&panjang=" + encodeURIComponent(panjangTotal) +
+                                     "&fungsi=" + encodeURIComponent(props.FUNGSI || props.Fungsi || '-') +
+                                     "&nama_awal=" + encodeURIComponent(props.Tk_Ruas_Aw  || props.TK_RUAS_AW  || props.Awal || props.awal || '-') + 
+                                     "&nama_akhir=" + encodeURIComponent(props.Tk_Ruas_Ak || props.TK_RUAS_AK || props.Akhir || props.akhir || '-') + 
+                                     "&awal=" + encodeURIComponent(coordAwal) + 
+                                     "&akhir=" + encodeURIComponent(coordAkhir) +
+                                     "&k_baik=" + encodeURIComponent(props.KON_BAIK   || props.KONDISI_BAIK   || props.Kon_Baik   || '0') +
+                                     "&k_sedang=" + encodeURIComponent(props.KON_SDG || props.KONDISI_SEDANG || props.Kon_Sdg || '0') +
+                                     "&k_ringan=" + encodeURIComponent(props.KON_RGN || props.RUSAK_RINGAN   || props.Kon_Rgn || '0') +
+                                     "&k_berat=" + encodeURIComponent(props.KON_RUSAK  || props.RUSAK_BERAT    || props.Kon_Rusak  || '0') +
+                                     "&p_aspal=" + encodeURIComponent(props.ASPAL   || props.PERKERASAN_ASPAL || props.Aspal   || '0') +
+                                     "&p_beton=" + encodeURIComponent(props.RIGID   || props.PERKERASAN_BETON || props.Rigid   || '0') +
+                                     "&p_tanah_kerikil=" + encodeURIComponent(props.TANAH_KRI || props.PERKERASAN_KERIK || props.Tanah_Kri || '0');
+
+                    // Eksekusi buka halaman profil jalan di tab baru secara aman dan mulus
+                    window.open(urlDetail, '_self');
+                });
+
+                tbody.appendChild(tr);
+            });
+
+            // Jalankan saringan Kecamatan & Rekapitulasi Atas secara otomatis
+            window.jalankanFilterKecamatanDanRekapDinamis();
+        })
+        .catch(err => {
+            tbody.innerHTML = `<tr><td colspan="22" style="text-align:center; padding:20px; font-weight:bold; color:#dc2626;">⚠️ File data 'jalan_${tahunTerpilih}' belum tersedia.</td></tr>`;
+        });
+    };
+
+    // ========================================================
+    // MESIN START-UP: DETEKSI TAHUN TERKINI & KUNCI MEMORI BALIK HALAMAN
+    // ========================================================
+    document.addEventListener("DOMContentLoaded", function() {
+        // A. Deteksi Tahun Real-Time Laptop Pengguna Saat Ini (Otomatis Tahun Terupdate: 2026)
+        const tahunTerupdateSekarang = new Date().getFullYear().toString(); 
+
+        // B. Cek apakah ada ingatan tahun terakhir yang disimpan user saat membuka halaman lapor kemarin
+        let tahunMemoriTerakhir = localStorage.getItem('tahun_terpilih_webgis');
+
+        // Jika user baru pertama kali buka web (memori kosong), pasang tahun terupdate (2026) sebagai default
+        if (!tahunMemoriTerakhir) {
+            tahunMemoriTerakhir = tahunTerupdateSekarang;
+        }
+
+        // C. Suntikkan isi opsi pilihan tahun ke dalam tag <select id="filter-tahun"> secara dinamis
+        const selectTahunHtml = document.getElementById('filter-tahun');
+        
+        // Daftar tahun yang didukung aplikasi WebGIS Anda (2024, 2025, 2026)
+        const daftarTahunAplikasi = ["2026", "2025", "2024"]; 
+        
+        selectTahunHtml.innerHTML = ''; // Kosongkan wadah select
+        daftarTahunAplikasi.forEach(th => {
+            const opsi = document.createElement('option');
+            opsi.value = th;
+            opsi.innerText = `Tahun ${th}` + (th === tahunTerupdateSekarang ? ' (Terupdate)' : '');
+            
+            // KUNCI UTAMA: Jika tahun ini cocok dengan memori terakhir pengguna, paksa pasang status SELECTED
+            if (th === tahunMemoriTerakhir) {
+                opsi.selected = true;
+            }
+            selectTahunHtml.appendChild(opsi);
+        });
+
+        // D. Jalankan pemuatan database sesuai tahun pengunci memori tersebut
+        window.muatUlangDataLaporanTahun();
+    });
+    
+
+
+    // ========================================================
+            // ENGINE PREMIUM V2: FILTER ULTRA CEPAT (ANTI-LAG & ANTI-FREEZE)
+            // ========================================================
+            window.jalankanFilterKecamatanDanRekapDinamis = function() {
+                // 1. Ambil kata kunci filter dari layar
+                const kataCari = document.getElementById('input-cari-laporan').value.toUpperCase().trim();
+                const kecTerpilih = document.getElementById('filter-kecamatan').value.toUpperCase().trim();
+
+                const wadahTabel = document.getElementById('badan-tabel-laporan');
+                const barisData  = wadahTabel.getElementsByTagName('tr');
+
+                // KUNCI UTAMA: Copot sementara visualisasi tabel dari layar agar browser tidak lelah (100% Anti-Macet!)
+                wadahTabel.style.display = 'none';
+
+                // Variabel penampung hitungan kalkulator dinamis
+                let totalPjgKec = 0;
+                let bKec = 0, sKec = 0, rrKec = 0, rbKec = 0;
+                let aspKec = 0, betKec = 0, kerKec = 0, tanKec = 0;
+
+                // Gunakan requestAnimationFrame agar browser mengeksekusi di memori RAM latar belakang
+                requestAnimationFrame(function() {
+                    // 2. Lakukan perulangan kilat menyaring data
+                    for (let i = 0; i < barisData.length; i++) {
+                        const selTabel = barisData[i].getElementsByTagName('td');
+                        if (selTabel.length > 0) {
+                            const noRuasTeks   = (selTabel[1].textContent || selTabel[1].innerText).toUpperCase();
+                            const namaRuasTeks = (selTabel[2].textContent || selTabel[2].innerText).toUpperCase();
+                            const kecTeks      = (selTabel[3].textContent || selTabel[3].innerText).toUpperCase();
+
+                            const cocokCari = (kataCari === "" || noRuasTeks.indexOf(kataCari) > -1 || namaRuasTeks.indexOf(kataCari) > -1);
+                            const cocokKec  = (kecTerpilih === "" || kecTeks.trim() === kecTerpilih);
+
+                            if (cocokCari && cocokKec) {
+                                barisData[i].style.display = ""; // Tampilkan baris
+                                
+                                // Kalkulasi akumulasi rekap atas langsung dari teks kolom numerik secara instan
+                                const pjgUtama = parseFloat(selTabel[4].textContent || 0);
+                                totalPjgKec += pjgUtama;
+                                
+                                aspKec += parseFloat(selTabel[6].textContent || 0);
+                                betKec += parseFloat(selTabel[8].textContent || 0);
+                                kerKec += parseFloat(selTabel[10].textContent || 0);
+                                tanKec += parseFloat(selTabel[12].textContent || 0);
+                                
+                                bKec  += parseFloat(selTabel[14].textContent || 0);
+                                sKec  += parseFloat(selTabel[16].textContent || 0);
+                                rrKec += parseFloat(selTabel[18].textContent || 0);
+                                rbKec += parseFloat(selTabel[20].textContent || 0);
+                            } else {
+                                barisData[i].style.display = "none"; // Sembunyikan baris
+                            }
+                        }
+                    }
+
+                    // 3. HITUNG TINGKAT KEMANTAPAN JALAN KECAMATAN
+                    const mantapKec = bKec + sKec;
+                    const tMantapKec = rrKec + rbKec;
+
+                    const hitungPersenDinamis = (part, total) => {
+                        if (total <= 0 || part <= 0) return "0.0%";
+                        return ((part / total) * 100).toFixed(1) + "%";
+                    };
+
+                    // 4. SUNTIKKAN ANGKA TERBARU KE KOTAK REKAPITULASI KANAN ATAS
+                    document.getElementById('rekap-total-panjang').innerText = totalPjgKec.toLocaleString('id-ID', {minimumFractionDigits: 3, maximumFractionDigits: 3});
+                    
+                    // Suntik Data Kondisi
+                    document.getElementById('rekap-k-baik').innerText = bKec.toFixed(3);
+                    document.getElementById('rekap-p-baik').innerText = hitungPersenDinamis(bKec, totalPjgKec);
+                    document.getElementById('rekap-k-sedang').innerText = sKec.toFixed(3);
+                    document.getElementById('rekap-p-sedang').innerText = hitungPersenDinamis(sKec, totalPjgKec);
+                    document.getElementById('rekap-k-ringan').innerText = rrKec.toFixed(3);
+                    document.getElementById('rekap-p-ringan').innerText = hitungPersenDinamis(rrKec, totalPjgKec);
+                    document.getElementById('rekap-k-berat').innerText = rbKec.toFixed(3);
+                    document.getElementById('rekap-p-berat').innerText = hitungPersenDinamis(rbKec, totalPjgKec);
+
+                    // Suntik Data Tipe Perkerasan
+                    document.getElementById('rekap-pkr-aspal').innerText = aspKec.toFixed(3);
+                    document.getElementById('rekap-ppkr-aspal').innerText = hitungPersenDinamis(aspKec, totalPjgKec);
+                    document.getElementById('rekap-pkr-beton').innerText = betKec.toFixed(3);
+                    document.getElementById('rekap-ppkr-beton').innerText = hitungPersenDinamis(betKec, totalPjgKec);
+                    document.getElementById('rekap-pkr-kerikil').innerText = kerKec.toFixed(3);
+                    document.getElementById('rekap-ppkr-kerikil').innerText = hitungPersenDinamis(kerKec, totalPjgKec);
+                    document.getElementById('rekap-pkr-tanah').innerText = tanKec.toFixed(3);
+                    document.getElementById('rekap-ppkr-tanah').innerText = hitungPersenDinamis(tanKec, totalPjgKec);
+
+                    // Suntik Data Kemantapan (MANTAP VS TIDAK MANTAP)
+                    document.getElementById('rekap-total-mantap').innerText = mantapKec.toFixed(3);
+                    document.getElementById('rekap-persen-mantap').innerText = hitungPersenDinamis(mantapKec, totalPjgKec);
+                    document.getElementById('rekap-total-tmantap').innerText = tMantapKec.toFixed(3);
+                    document.getElementById('rekap-persen-tmantap').innerText = hitungPersenDinamis(tMantapKec, totalPjgKec);
+
+                    // KUNCI KEDUA: Kembalikan tampilan tabel ke layar setelah seluruh proses filter beres
+                    wadahTabel.style.display = '';
+                });
+            };
+</script>
+</body>
+</html>
