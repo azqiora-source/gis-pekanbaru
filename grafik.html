@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grafik Statistik Tahunan - WebGIS Pekanbaru</title>
+    <title>Grafik - WebGIS Pekanbaru</title>
     <!-- Memanggil Bootstrap & Pustaka Chart.js Resmi secara Online (CDN) -->
     <link rel="stylesheet" href="css/bootstrap.min.css">
      <script src="js/chart.js"></script>
@@ -160,7 +160,7 @@
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             // 1. Tentukan daftar tahun database spasial yang dibandingkan
-            const daftarTahun = ["2024", "2025"];
+            const daftarTahun = ["2022","2023", "2024", "2025"];
             
             // Antrean fetch dinamis ganda (jalan & jalanpotong) per tahun dari sub-folder garis/
             const antreanFetch = daftarTahun.map(th => 

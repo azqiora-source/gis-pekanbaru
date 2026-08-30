@@ -4,9 +4,15 @@
     <!-- Tambahkan di dalam <head> detail_jalan.html -->
     <link rel="stylesheet" href="css/leaflet.css">
     <script src="js/leaflet.js"></script>
+    <!-- MEMANGGIL DATABASE DATA JALAN NASIONAL & PROVINSI UNTUK PETA MINI -->
+    <script src="data/jalan_nasional_0.js"></script>
+    <script src="data/jalan_provinsi_0.js"></script>
+    <script src="data/jalan_2024.js"></script>
+    <script src="data/jalan_2023.js"></script>
+    <script src="data/jalan_2022.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detail Informasi Ruas Jalan</title>
+    <title>Detail Ruas Jalan</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; color: #333; }
@@ -27,11 +33,11 @@
     
         .mini-map-legend {
             background: white;
-            padding: 8px 12px;
-            font-size: 11px;
+            padding: 4px 6px;
+            font-size: 9.5px;
             font-family: 'Segoe UI', Arial, sans-serif;
             font-weight: 600;
-            line-height: 1.5;
+            line-height: 1.2;
             color: #333;
             border-radius: 4px;
             box-shadow: 0 1px 5px rgba(0,0,0,0.2);
@@ -40,12 +46,13 @@
         .legend-item {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 4px;
             margin-top: 4px;
+            font-size: 10px;
         }
         .legend-color-line {
-            width: 25px;
-            height: 5px;
+            width: 12px;
+            height: 3px;
             border-radius: 2px;
         }    
     .custom-pin-marker {
@@ -61,6 +68,33 @@
     }
     .pin-awal { background-color: #2ecc71 !important; } /* Warna hijau untuk Awal */
     .pin-akhir { background-color: #e74c3c !important; } /* Warna merah untuk Akhir */
+    
+    /* DEKORASI KOTAK KONTROL LAYER PETA MINI DETAIL JALAN */
+    .leaflet-control-layers {
+        background: rgba(255, 255, 255, 0.96) !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 6px !important;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.1) !important;
+        padding: 4px 6px !important;
+        font-family: 'Segoe UI', sans-serif !important;
+    }
+    .leaflet-control-layers-list label {
+        margin-bottom: 3px !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        font-size: 9.5px !important;
+        font-weight: 600 !important;
+        color: #334155 !important;
+        cursor: pointer;
+    }
+    .leaflet-control-layers-selector {
+        width: 10px !important;
+        height: 10px !important;
+        accent-color: #1abc9c !important;
+        cursor: pointer;
+    }
+
     </style>
 </head>
 <body>
@@ -126,6 +160,8 @@
                 <option value="2026">Tahun 2026</option>
                 <option value="2025">Tahun 2025</option>
                 <option value="2024">Tahun 2024</option>
+                <option value="2023">Tahun 2023</option>
+                <option value="2022">Tahun 2022</option>
             </select>
         </div>
     </div>
@@ -138,7 +174,17 @@
             <div class="card-header-custom">🗺️ PETA LOKASI RUAS JALAN</div>
             <div class="card-body">
                 <!-- Wadah Peta Mini -->
-                <div id="mini-map" style="width: 100%; height: 350px; background-color: #e3f2fd;"></div>
+                <div id="mini-map" style="width: 100%; height: 450px; background-color: #e3f2fd;">
+                    <div style="position: relative; width: 100%; height: 100%;">
+                    <!-- Ini adalah tombol target bulat 🎯 yang dipaksa melayang menempel tepat di bawah tombol zoom - kiri atas peta mini -->
+                    <button onclick="window.lacakGpsPetaMiniDetail()" title="Fokuskan ke lokasi saya" style="position: absolute; top: 75px; left: 10px; z-index: 2000; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; box-shadow: 0 1px 5px rgba(0,0,0,0.2); cursor: pointer; font-size: 13px; font-weight: bold; color: #333; outline: none; padding: 0; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='#f4f4f4'" onmouseout="this.style.backgroundColor='#ffffff'">
+                        🎯
+                    </button>
+                </div>    
+
+
+                </div>
+                
             </div>
         </div>
         <div class="row-grid">
@@ -362,7 +408,7 @@
             return { color: warnaHasil, weight: 6, opacity: 0.9 };
         }
         
-        var miniMap = L.map('mini-map').setView([0.5071, 101.4478], 13); // Default Pekanbaru
+        miniMap = L.map('mini-map').setView([0.5071, 101.4478], 13); // Default Pekanbaru
         var geojsonLayerUtama; // Wadah global pelindung layer jalan
         var legendaMini;
         window.gantiModePetaSakti = function(nilaiModeBaru) {
@@ -461,6 +507,107 @@
                     });
                 }
                 }).addTo(miniMap);
+
+                
+                 // ========================================================
+                // ADD-ON: FUNGSI INTERAKTIF POP-UP & HOVER UNTUK LAYER PETA MINI
+                // ========================================================
+                function buatPopupPetaMini(feature, layer) {
+                    var props = feature.properties;
+                    
+                    // Menangkap data nama jalan dan nomor/kode ruas secara dinamis dari file json Anda
+                    var namaJln  = props.NM_RUAS || props.Nm_Ruas || props.ROUTE_NAME || 'Tanpa Nama';
+                    var noRuas   = props.Kd_Inf || props.KD_INF || props.No_Ruas || props.kd_inf || '-';
+                    var status   = props.STATUS || props.Status || props.status || props.FUNGSI || 'Jalan Nasional';
+
+                    // Merakit struktur teks pop-up minimalis yang rapi dan clean
+                    var kontenPopup = `
+                        <div style="font-family:'Segoe UI',sans-serif; font-size:12px; color:#333; min-width:180px; padding:3px;">
+                            <strong style="color:#16a085; text-transform:uppercase; font-size:11px; display:block; margin-bottom:5px;">ℹ️ Informasi Ruas</strong>
+                            <table style="width:100%; border-collapse:collapse; font-size:11px; line-height: 1.5;">
+                                <tr><td style="color:#7f8c8d; width:35%;">No Ruas</td><td>: <b>${noRuas}</b></td></tr>
+                                <tr><td style="color:#7f8c8d;">Nama Jalan</td><td>: <b>${namaJln}</b></td></tr>
+                                <tr><td style="color:#7f8c8d;">Status</td><td>: <span style="background:#ef4444; color:white; padding:1px 4px; border-radius:3px; font-size:9px; font-weight:bold;">${status.toUpperCase()}</span></td></tr>
+                            </table>
+                        </div>
+                    `;
+                    
+                    // Ikat konten ke dalam pop-up Leaflet
+                    layer.bindPopup(kontenPopup);
+
+                    // MENAMBAHKAN EFEK HOVER (MENEBAL SAAT DISOROT KURSOR MOUSE)
+                    layer.on({
+                        mouseover: function(e) {
+                            var layerAktif = e.target;
+                            layerAktif.setStyle({
+                                weight: layerAktif.options.style.weight + 2, // Otomatis menebal +2 piksel saat didekati mouse
+                                opacity: 2
+                            });
+                        },
+                        mouseout: function(e) {
+                            var layerAktif = e.target;
+                            layerAktif.setStyle({
+                                weight: 2, // Kembali mengecil normal saat mouse pergi
+                                opacity: 2
+                            });
+                        }
+                    });
+                }
+                // ========================================================
+                // SUNTIKAN SPASIAL: MENAMPILKAN MULTI-LEVEL JALAN DI PETA MINI
+                // ========================================================
+                // 1. MERAKIT GARIS JALAN NASIONAL (🔴 MERAH ARTERI UTAMA - STANDAR PUPR)
+                var layerMiniNasional = L.geoJson(json_jalan_nasional_0, {
+                    style: {
+                        color: '#dc2626', // Warna Merah Tegas
+                        weight: 4,        // Ketebalan proporsional untuk peta mini
+                        opacity: 0.85
+                    },
+                    onEachFeature: buatPopupPetaMini // Pemicu pop-up aktif
+                }); // <-- KOREKSI: Sesuaikan kata 'map' dengan nama variabel peta mini Anda (lihat kata setelah .addTo di bawah baris 408 Anda)
+
+                // 2. MERAKIT GARIS JALAN PROVINSI (🟠 JINGGA/ORANGE)
+                var layerMiniProvinsi = L.geoJson(json_jalan_provinsi_0, {
+                    style: {
+                        color: '#ea580c', // Warna Orange
+                        weight: 3,
+                        opacity: 0.8
+                    },
+                    onEachFeature: buatPopupPetaMini // Pemicu pop-up aktif
+                });
+
+                // 2. MERAKIT GARIS JALAN PROVINSI (🟠 JINGGA/ORANGE)
+                var layerMiniKota = L.geoJson(json_jalan_2024, {
+                    style: {
+                        color: '#121212', // abu abu gelap
+                        weight: 2.5,
+                        opacity: 0.8
+                    },
+                    onEachFeature: buatPopupPetaMini // Pemicu pop-up aktif
+                });
+
+
+                // 3. MENAMBAHKAN KOTAK SAKELAR ON/OFF KONTROL LAYER DI POJOK KANAN ATAS PETA MINI
+                var pilihanTingkatJalanMini = {
+                    "🔴 Jalan Nasional (PUPR)": layerMiniNasional,
+                    "🟠 Jalan Provinsi Riau": layerMiniProvinsi,
+                    "⚫ Jalan Kota Pekanbaru": layerMiniKota, 
+                };
+
+                // Munculkan kotak menu kontrol Leaflet resmi yang interaktif di peta mini
+                L.control.layers(null, pilihanTingkatJalanMini, { collapsed: true }).addTo(miniMap);
+                
+                miniMap.on('overlayadd', function(e) {
+                    // A. Paksa semua layer pendukung mundur ke kolong paling bawah saat mereka dihidupkan
+                    if (miniMap.hasLayer(layerMiniNasional)) { layerMiniNasional.bringToBack(); }
+                    if (miniMap.hasLayer(layerMiniProvinsi)) { layerMiniProvinsi.bringToBack(); }
+                    if (miniMap.hasLayer(layerMiniKota)) { layerMiniKota.bringToBack(); }
+                    
+                });
+
+
+
+
 
                 // 4. Otomatis mengarahkan kamera peta zoom-in langsung ke lokasi segmen jalan tersebut
                 if (geojsonLayerUtama.getBounds().isValid()) {
@@ -640,6 +787,86 @@
         // E. Eksekusi refresh halaman secara instan menimpa tab yang sama!
         window.location.href = urlSekarang.toString();
     };
+  
+        
+                // ========================================================
+        // ENGINES PRESTISIUS: PELACAK GPS GLOBAL DETAIL JALAN (ANTI-LAG)
+        // ========================================================
+        var penandaGpsDetail = null;
+        var lingkaranAkurasiDetail = null;
+
+        window.lacakGpsPetaMiniDetail = function() {
+            // A. Periksa ketersediaan fitur navigasi satelit di browser
+            if (!navigator.geolocation) {
+                alert("⚠️ Perangkat atau browser Anda tidak mendukung pelacakan GPS.");
+                return;
+            }
+
+            // B. Minta data koordinat instan secara intensif dari chip GPS perangkat
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    var lat = position.coords.latitude;
+                    var lng = position.coords.longitude;
+                    var akurasi = position.coords.accuracy;
+                    var koordinatUser = [lat, lng];
+
+                    console.log("Satelit terkunci! Koordinat Anda: ", koordinatUser);
+
+                    // C. Validasi Kunci: Memastikan variabel miniMap di baris 401 terbaca penuh di bawah
+                    // Jika nama variabel di baris 401 Anda adalah 'miniMap', maka panggil kata itu di sini:
+                    var petaDetailAktif = (typeof miniMap !== 'undefined') ? miniMap : null;
+                    if (!petaDetailAktif) {
+                        alert("⚠️ Sistem WebGIS gagal mendeteksi koordinat peta mini. Periksa baris 401.");
+                        return;
+                    }
+
+                    // Bersihkan sisa lingkaran jejak tracking lama agar memori RAM browser enteng
+                    if (penandaGpsDetail) { petaDetailAktif.removeLayer(penandaGpsDetail); }
+                    if (lingkaranAkurasiDetail) { petaDetailAktif.removeLayer(lingkaranAkurasiDetail); }
+
+                    // 1. Gambar bulatan jangkauan akurasi GPS (Biru Transparan)
+                    lingkaranAkurasiDetail = L.circle(koordinatUser, {
+                        radius: akurasi, color: '#3b82f6', fillColor: '#3b82f6', fillOpacity: 0.12, weight: 1
+                    });
+
+                    // 2. Gambar titik marker bulat biru menyala posisi gawai user saat ini
+                    penandaGpsDetail = L.circleMarker(koordinatUser, {
+                        radius: 6, color: '#ffffff', weight: 2, fillColor: '#2563eb', fillOpacity: 1
+                    }).addTo(petaDetailAktif);
+
+                    penandaGpsDetail.bindPopup(`<b>Anda di Sini</b><br><span style="font-size:9px;color:#666;">Akurasi: ±${Math.round(akurasi)} meter</span>`).openPopup();
+
+                    // 3. TERBANGKAN LENSA KAMERA: Fokus meluncur membidik posisi GPS Anda berada secara real-time!
+                    petaDetailAktif.flyTo(koordinatUser, 15, {
+                        duration: 1.5 // Efek durasi terbang mulus selama 1.5 detik (Mewah)
+                    });
+                },
+                function(error) {
+                    // Penangkapan eror jujur dari sistem operasi Windows/Android/iOS Anda
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            alert("❌ Akses GPS Ditolak! Silakan klik ikon gembok di baris alamat URL browser atas Anda, lalu aktifkan izin 'Location' menjadi Allow.");
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            alert("❌ Sinyal Lemah! Lokasi perangkat tidak dapat dideteksi. Pastikan Anda tidak berada di dalam ruangan tertutup besi tebal.");
+                            break;
+                        case error.TIMEOUT:
+                            alert("❌ Waktu Habis! Batas waktu pencarian satelit terpenuhi. Silakan coba klik tombol 🎯 kembali.");
+                            break;
+                        default:
+                            alert("❌ Terjadi kendala teknis saat melacak GPS perangkat.");
+                    }
+                },
+                { 
+                    enableHighAccuracy: true, // WAJIB TRUE: Memaksa chip perangkat menyedot satelit militer murni agar akurasinya tajam setingkat dinas
+                    timeout: 10000,           // Memberikan waktu tunggu satelit selama 10 detik
+                    maximumAge: 0             // Menguras memori cache agar data posisi yang didapat murni real-time detik itu juga
+                }
+            );
+        };
+
+
+
 </script>
 </body>
 </html>
